@@ -1,0 +1,77 @@
+package gofhe
+
+import "testing"
+
+// TestNativeBlindScoreRoundTrip proves the ENTIRE native-Go FHE loop works with
+// no JavaScript in it: encrypt a score in Go, evaluate the blind transform
+// (score + bonus) * factor homomorphically in Go, decrypt in Go — and land on the
+// exact integer the node-seal oracle would have produced. This is the proof that
+// lattigo can replace the bridge once a shared serialization is agreed (idea #11).
+func TestNativeBlindScoreRoundTrip(t *testing.T) {
+	scorer, err := NewBlindScorer()
+	if err != nil {
+		t.Fatalf("NewBlindScorer: %v", err)
+	}
+
+	const (
+		score  = 5000
+		bonus  = 10  // node-seal oracle constant
+		factor = 2   // node-seal oracle constant
+		want   = (score + bonus) * factor // 10020
+	)
+
+	ct, err := scorer.EncryptScore(score)
+	if err != nil {
+		t.Fatalf("EncryptScore: %v", err)
+	}
+
+	evaluated, err := scorer.EvaluateBlindScore(ct, bonus, factor)
+	if err != nil {
+		t.Fatalf("EvaluateBlindScore: %v", err)
+	}
+
+	got, err := scorer.DecryptScore(evaluated)
+	if err != nil {
+		t.Fatalf("DecryptScore: %v", err)
+	}
+
+	if got != want {
+		t.Errorf("native FHE blind-score mismatch: got %d want %d", got, want)
+	}
+	t.Logf("native Go FHE blind-score: (%d + %d) * %d = %d (expected %d)", score, bonus, factor, got, want)
+}
+
+// TestNativeBlindScoreMultipleValues exercises the exact-integer property of the
+// BGV scheme across several scores in one ciphertext (slots are handled by the
+// single-slot vector convention; each run is independent). Guards against an
+// off-by-one in the slot-0 encoding.
+func TestNativeBlindScoreMultipleValues(t *testing.T) {
+	scorer, err := NewBlindScorer()
+	if err != nil {
+		t.Fatalf("NewBlindScorer: %v", err)
+	}
+
+	cases := []struct{ score, want uint64 }{
+		{0, 20},      // (0 + 10) * 2
+		{1, 22},      // (1 + 10) * 2
+		{999, 2018},  // (999 + 10) * 2
+		{123456, 246932}, // (123456 + 10) * 2
+	}
+	for _, c := range cases {
+		ct, err := scorer.EncryptScore(c.score)
+		if err != nil {
+			t.Fatalf("EncryptScore(%d): %v", c.score, err)
+		}
+		evaluated, err := scorer.EvaluateBlindScore(ct, 10, 2)
+		if err != nil {
+			t.Fatalf("EvaluateBlindScore(%d): %v", c.score, err)
+		}
+		got, err := scorer.DecryptScore(evaluated)
+		if err != nil {
+			t.Fatalf("DecryptScore(%d): %v", c.score, err)
+		}
+		if got != c.want {
+			t.Errorf("score %d: got %d want %d", c.score, got, c.want)
+		}
+	}
+}

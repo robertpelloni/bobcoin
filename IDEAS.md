@@ -42,5 +42,21 @@ Integrate Apple Health / Google Fit for **Proof of Vitality**.
 
 ## 10. One-Page-First, Fullscreen-Second (v8.117.0)
 * **Concept**: Keep every feature reachable without navigation (Dashboard tabs), and treat standalone routes purely as fullscreen/deep-link views of the same components. Add `?tab=` deep-linking so support links can open the console on the right tab.
-* **Impact**: New features cannot ship invisibly � the coverage gate forces a Dashboard home and a tooltip for every new button.
+* **Impact**: New features cannot ship invisibly � the coverage gate forces a Dashboard home and a tooltip for every new button.
+
+## 11. Native-Go FHE on a Go-Compatible Serialization (unblocks "FHE in Go")
+* **Concept**: Today the FHE is *intentionally bridged* to node-seal because its BFV/CKKS serialization is incompatible with Go's `lattigo`. To get real Go-native FHE, standardize the whole subsystem on one serialization: have the browser use a lattigo-compatible WASM build (or a thin Go↔SEAL marshaling shim) so `go-game-server` can evaluate on ciphertexts directly, retiring the node-seal oracle.
+* **Impact**: Removes the last non-Go computation in the hot path, enables single-binary FHE scoring, and is the *only* correct way to "port FHE to Go" without breaking the frontend.
+
+## 12. Chain-Integrity & Node-Divergence Detection
+* **Concept**: The cumulative state hash is computed but does not yet detect when two lattice nodes diverge. Add periodic state-hash gossip + a divergence alarm, and a Merkle-anchored checkpoint that lets a light client verify its chain against the network majority without full replay.
+* **Impact**: Turns the state hash from a passive digest into an active safety mechanism (partition/rollback detection).
+
+## 13. Real WebTorrent Wire-Protocol in Go (anacrolix/torrent)
+* **Concept**: `go-supertorrent` is currently a manifest/shard publication shell. Adopt the mature `github.com/anacrolix/torrent` library to speak real BitTorrent wire + DHT so a Go supernode can seed to browser WebTorrent peers natively.
+* **Impact**: Closes the last transport-parity gap with the Node stack and makes the Go supernode a first-class seeder.
+
+## 14. Hermetic Test Harness as Reusable Tooling
+* **Concept**: The pattern that fixed the flaky suites — spin up `httptest` mocks for every dialed endpoint + a serialized WebSocket writer — could be packaged as a small Go test harness (`testkit`) with one-call `NewHermeticService(t)` fixtures and a race-detector CI job.
+* **Impact**: Every new Go service inherits deterministic tests for free; `-race` catches future write-contention bugs like the WebSocket panic before they ship.
 

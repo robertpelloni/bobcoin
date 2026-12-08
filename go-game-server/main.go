@@ -1157,7 +1157,10 @@ func (s *Service) getTrustScore(account string) float64 {
 	if account == "" {
 		return 100.0
 	}
-	resp, err := http.Get(fmt.Sprintf("%s/status", s.cfg.LatticeURL))
+	// Use the timeout-bounded client (15s) rather than bare http.Get (no
+	// timeout): the lattice /status fetch previously could hang indefinitely
+	// when the lattice was slow, stalling callers and test runs (flaky hangs).
+	resp, err := s.httpClient.Get(fmt.Sprintf("%s/status", s.cfg.LatticeURL))
 	if err != nil {
 		return 100.0
 	}

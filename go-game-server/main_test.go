@@ -17,10 +17,30 @@ import (
 func newTestService(t *testing.T) *Service {
 	t.Helper()
 	tmp := t.TempDir()
+	// Hermetic by default: mock the three lattice endpoints the service dials
+	// (/frontier/<acct>, /process, /status) so NO test ever touches a live
+	// lattice. Before this, cfg.LatticeURL pointed at :4001 and tests flaked on
+	// whatever happened to be listening there. Tests needing specific responses
+	// override cfg.LatticeURL with their own httptest mock afterwards.
+	mockLattice := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/frontier/"):
+			// fetchFrontier reads frontier/balance/height; a non-empty frontier
+			// keeps sendSystemFunds on the happy path unless a test overrides it.
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"frontier": "hermetic-frontier-hash", "balance": 1000000.0, "height": 10.0})
+		case r.URL.Path == "/process":
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "hash": "hermetic-process-hash"})
+		case r.URL.Path == "/status":
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"trustScores": map[string]float64{}})
+		default:
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true})
+		}
+	}))
 	cfg := Config{
 		Port:               "0",
-		LatticeURL:         "http://localhost:4001",
-		SupernodeURL:       "http://localhost:8081",
+		LatticeURL:         mockLattice.URL,
+		SupernodeURL:       "http://localhost:8081", // log-only in the relayer/bridge shells; never dialed
 		DBPath:             tmp + "/test.sqlite",
 		WalletFile:         tmp + "/wallet.json",
 		ZKServiceURL:       "",
@@ -28,12 +48,14 @@ func newTestService(t *testing.T) *Service {
 	}
 	service, err := NewService(cfg)
 	if err != nil {
+		mockLattice.Close()
 		t.Fatalf("failed to create test service: %v", err)
 	}
 	t.Cleanup(func() {
 		// Stop the background bootstrap goroutine so the test binary can exit
 		// promptly instead of hanging for up to 75s on the retry loop.
 		service.Shutdown()
+		mockLattice.Close()
 		_ = service.db.Close()
 	})
 	return service

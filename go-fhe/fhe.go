@@ -165,9 +165,9 @@ func (b *BlindScorer) MarshalPublicKey() ([]byte, error) {
 // ciphertexts will not be interchangeable — kept in one place so they cannot drift.
 func defaultParameters() (bgv.Parameters, error) {
 	params, err := bgv.NewParametersFromLiteral(bgv.ParametersLiteral{
-		LogN:             14,
-		LogQ:             []int{56, 55, 55, 54, 54, 54},
-		LogP:             []int{55, 55},
+		LogN:             12,
+		LogQ:             []int{50, 50, 50},
+		LogP:             []int{50},
 		PlaintextModulus: 0x3ee0001,
 	})
 	if err != nil {

@@ -158,6 +158,11 @@ type Service struct {
 	waitingPlayers map[string]*MatchConnection
 	auditClients   map[*websocket.Conn]bool
 	auditMu        sync.Mutex
+	// wsWriteMu serializes ALL WebSocket writes. gorilla/websocket forbids
+	// concurrent writes to a single Conn; without this, a broadcast racing a
+	// signaling/match write to the same conn panics ('concurrent write to
+	// websocket connection'). Lock order is always auditMu -> wsWriteMu.
+	wsWriteMu sync.Mutex
 	upgrader       websocket.Upgrader
 	// Lifecycle context: background goroutines (e.g. the system-chain
 	// bootstrap retry loop) select on this so they stop promptly on Shutdown,
@@ -1158,7 +1163,7 @@ func (s *Service) handleMatchmakingWebSocket(w http.ResponseWriter, r *http.Requ
 		}
 		switch message.Type {
 		case "SUBSCRIBE_ORACLE":
-			_ = conn.WriteJSON(map[string]interface{}{
+			_ = s.writeWS(conn, map[string]interface{}{
 				"type":    "ORACLE_SUBSCRIBED",
 				"status":  "CONNECTED",
 				"service": "AI_ORACLE_REALTIME_STREAM",
@@ -1180,7 +1185,7 @@ func (s *Service) handleMatchmakingWebSocket(w http.ResponseWriter, r *http.Requ
 			s.queueOrMatchPlayer(player)
 		case "SIGNAL":
 			if player.opponent != nil {
-				_ = player.opponent.conn.WriteJSON(SignalMessage{Type: "SIGNAL", Signal: message.Signal})
+				_ = s.writeWS(player.opponent.conn, SignalMessage{Type: "SIGNAL", Signal: message.Signal})
 			}
 		}
 	}
@@ -1219,8 +1224,8 @@ func (s *Service) queueOrMatchPlayer(player *MatchConnection) {
 		delete(s.waitingPlayers, player.roomID)
 		waiting.opponent = player
 		player.opponent = waiting
-		_ = waiting.conn.WriteJSON(SignalMessage{Type: "MATCH_FOUND", Initiator: true, RoomID: player.roomID})
-		_ = player.conn.WriteJSON(SignalMessage{Type: "MATCH_FOUND", Initiator: false, RoomID: player.roomID})
+		_ = s.writeWS(waiting.conn, SignalMessage{Type: "MATCH_FOUND", Initiator: true, RoomID: player.roomID})
+		_ = s.writeWS(player.conn, SignalMessage{Type: "MATCH_FOUND", Initiator: false, RoomID: player.roomID})
 		return
 	}
 
@@ -1239,7 +1244,7 @@ func (s *Service) disconnectPlayer(player *MatchConnection) {
 	s.matchMu.Unlock()
 
 	if opponent != nil {
-		_ = opponent.conn.WriteJSON(SignalMessage{Type: "OPPONENT_DISCONNECTED"})
+		_ = s.writeWS(opponent.conn, SignalMessage{Type: "OPPONENT_DISCONNECTED"})
 	}
 	_ = player.conn.Close()
 }
@@ -1566,6 +1571,15 @@ func (s *Service) handleSubmitTrace(w http.ResponseWriter, r *http.Request) {
 	s.handleSubmitProof(w, r)
 }
 
+// writeWS serializes a JSON write to a websocket.Conn behind wsWriteMu. All
+// WebSocket writes MUST go through this: gorilla/websocket connections do not
+// support concurrent writers, and broadcasts race the signaling/match writes.
+func (s *Service) writeWS(conn *websocket.Conn, v interface{}) error {
+	s.wsWriteMu.Lock()
+	defer s.wsWriteMu.Unlock()
+	return conn.WriteJSON(v)
+}
+
 func (s *Service) broadcastOracleAudit(audit map[string]interface{}) {
 	s.auditMu.Lock()
 	defer s.auditMu.Unlock()
@@ -1576,7 +1590,7 @@ func (s *Service) broadcastOracleAudit(audit map[string]interface{}) {
 	}
 
 	for conn := range s.auditClients {
-		if err := conn.WriteJSON(msg); err != nil {
+		if err := s.writeWS(conn, msg); err != nil {
 			_ = conn.Close()
 			delete(s.auditClients, conn)
 		}

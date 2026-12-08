@@ -10,7 +10,6 @@ export function Swap() {
     const [amount, setAmount] = useState(10);
     const [secret, setSecret] = useState('');
     const [secretHash, setSecretHash] = useState('');
-    const [activeSwaps, setActiveSwaps] = useState([]);
     const [keypair, setKeypair] = useState(null);
     const [loading, setLoading] = useState(false);
 
@@ -118,16 +117,16 @@ export function Swap() {
                     <h2>INITIATE SWAP (LOCK)</h2>
                     <div className="field">
                         <label>RECIPIENT PUBKEY</label>
-                        <input className="cyber-input" value={recipient} onChange={e => setRecipient(e.target.value)} />
+                        <input className="cyber-input" value={recipient} onChange={e => setRecipient(e.target.value)} title="Recipient's lattice public key (base58). Funds lock to this key; double-check it — swaps are irreversible." />
                     </div>
                     <div className="field">
                         <label>AMOUNT (BOB)</label>
-                        <input type="number" className="cyber-input" value={amount} onChange={e => setAmount(Number(e.target.value))} />
+                        <input type="number" className="cyber-input" value={amount} onChange={e => setAmount(Number(e.target.value))} title="Amount of BOB to lock in the hashed time-lock contract. Must not exceed your liquid (unstaked) balance." />
                     </div>
                     <div className="field">
                         <label>SECRET HASH (SHA-256)</label>
                         <div style={{display: 'flex', gap: '0.5rem'}}>
-                            <input className="cyber-input" value={secretHash} readOnly placeholder="Generate a secret..." />
+                            <input className="cyber-input" value={secretHash} readOnly placeholder="Generate a secret..." title="SHA-256 hash-lock for the HTLC. Click GEN to create a secret + hash. Keep the secret safe — it releases the funds." />
                             <button className="cyber-button small" title="Generate a fresh HTLC secret and its hash-lock" onClick={handleGenerateSecret}>GEN</button>
                         </div>
                         {secret && <p className="secret-reveal">YOUR SECRET: <span className="neon-text">{secret}</span> (SAVE THIS!)</p>}

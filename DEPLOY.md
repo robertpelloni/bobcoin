@@ -30,6 +30,7 @@ Heavyweight processes are started at **BelowNormal** priority by both launchers 
 - **Go Casino Daemon status:** `http://localhost:8001/status`
 - **SP1 Verifier Daemon (WSL):** `127.0.0.1:9823` (raw TCP, byte protocol)
 - **SP1 Prover Sidecar (WSL):** `http://localhost:9824` (`GET /health`, `POST /prove`)
+- **Go-Native FHE Blind Oracle:** `http://localhost:4010` (`GET /fhe/health`, `POST /fhe/evaluate`)
 
 ### SP1 Services (Windows/WSL)
 SP1 has no Windows-native `cargo-prove` (linux/darwin binaries only), so proving and verification run in WSL2 Ubuntu:
@@ -58,3 +59,15 @@ python3 verify_frontend.py
 - `go-game-server`: Native game oracle handling Proof-of-Play, FHE processing, and real-time multiplayer via signaling.
 - `go-supertorrent`: The decentralized WebTorrent anchor seeder and validator.
 - `go-casino`: Standalone high-performance casino logic daemon.
+- `go-fhe`: Native-Go fully-homomorphic-encryption blind-scoring engine (lattigo BGV) + HTTP blind-oracle service (`cmd/fhe-service`, port 4010) + browser client (`wasm/`).
+
+### Native-Go FHE (blind scoring) — build & run
+The Go-native FHE path (the pure-Go replacement for the node-seal bridge) has two runtime pieces:
+```bash
+# 1. Build the browser WASM client (regenerates the gitignored public/fhe.wasm + wasm_exec.js)
+cd frontend && npm run build:fhe
+
+# 2. Run the blind-oracle service (no secret key held; evaluates (score+bonus)*factor on ciphertexts)
+cd go-fhe && go run ./cmd/fhe-service     # listens on :4010
+```
+Both are optional additive features — the game still uses the node-seal bridge by default (the Go-native path is exercised live in System Status → "Go-Native FHE Blind-Scoring Lab"). Requires a local Go toolchain for the WASM build (js/wasm). The 12.5 MB `public/fhe.wasm` is a build artifact (gitignored), gzips to ~3-4 MB, and is lazy-loaded.

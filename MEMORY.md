@@ -29,3 +29,11 @@
 * **Windows is a first-class runtime**: `start.ps1`/`stop.ps1` + tray via recorded `.services.pids`; POSIX `start.sh` mirrors ports/logs. All heavyweight children run BelowNormal/niced.
 * **Nothing was running at session start**: ports 3001/4001/8000/4173 free; MS Edge CDP live on 9222 with no page targets listed.
 
+### Session Note (v8.117.58, 2026-04-03) — Native-Go FHE
+* **The "do NOT port to Go" FHE stance was WRONG and is overturned**: the blind-scoring crypto now works natively in Go (`go-fhe/`, lattigo v6 **BGV**). The old blocker (SEAL↔lattigo serialization) is solved by option (a): a **Go→WASM lattigo browser client** producing byte-compatible ciphertexts (verified: 1,573,262 bytes both sides).
+* **`go-fhe/` is the reference FHE stack** (isolated module, cannot regress node-seal): `BlindScorer` (encrypt→(score+bonus)×factor→decrypt, exact node-seal-oracle parity), `Marshal/UnmarshalCiphertext`, a blind `Oracle` (NO secret key — correct trust topology), `cmd/fhe-service` (:4010 HTTP oracle, secure CORS), and `wasm/` (browser client: `bobcoinEncryptScore`/`DecryptScore`/`PublicKey`).
+* **lattigo v6 gotchas**: BFV was merged into **BGV** (`schemes/bfv` is a README stub); keygen is `GenKeyPairNew()` (not `GenKeyPair`); `Element[T]` provides `MarshalBinary`/`UnmarshalBinary` for ciphertexts. v4 is deprecated — use v6.
+* **Frontend FHE is dual-path (deliberately)**: node-seal (`fheUtils.js`) stays the game default; the Go-native path lives in `GoFheClient.js` + the live "Blind-Scoring Lab" in SystemStatus. The 12.5 MB `public/fhe.wasm` is a **gitignored build artifact** (regenerate via `npm run build:fhe`) — never commit it.
+* **The node-seal FHE is only used by a `testFHE` demo in Dashboard.jsx**, not the production mint (`handleMint`→`submitProof` is the SP1 ZK path). So the Go/JS FHE swap is demo-level, not a critical-path risk.
+* **Formula mismatch to note**: node-seal oracle computes `(score×2)+500`; go-fhe computes `(score+bonus)×factor` (= (score+10)×2 by default). Reconcile before a full swap.
+

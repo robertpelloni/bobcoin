@@ -18,7 +18,8 @@ export function SystemStatus() {
         storageWasm: 'Checking...',
         sp1Verifier: 'Checking...',
         sp1Prover: 'Checking...',
-        casino: 'Checking...'
+        casino: 'Checking...',
+        fhe: 'Checking...'
     });
     const [peers, setPeers] = useState({});
     const [networkRoot, setNetworkRoot] = useState('0x...');
@@ -162,6 +163,14 @@ export function SystemStatus() {
             setServices(s => ({ ...s, casino: `ONLINE (bets handled: ${casino.betsHandled ?? 0})` }));
         } catch {
             setServices(s => ({ ...s, casino: 'OFFLINE' }));
+        }
+
+        try {
+            const res = await fetch('http://localhost:4010/fhe/health');
+            const fhe = await res.json();
+            setServices(s => ({ ...s, fhe: `ONLINE (${fhe.scheme || 'BGV blind oracle'})` }));
+        } catch {
+            setServices(s => ({ ...s, fhe: 'OFFLINE (run go-fhe/cmd/fhe-service)' }));
         }
 
         try {
@@ -317,6 +326,11 @@ export function SystemStatus() {
                     <h3>SP1 PROVER SIDECAR</h3>
                     <p>STATUS: {services.sp1Prover}</p>
                     <p className="detail">Produces real compressed SP1 proofs for Proof-of-Play minting. Start: scripts/start-sp1-prover.ps1.</p>
+                </div>
+                <div className={`status-card ${services.fhe.startsWith('ONLINE') ? 'online' : 'offline'}`} title="Go-native fully-homomorphic-encryption blind scorer (go-fhe, lattigo BGV, port 4010): evaluates (score+bonus)xFactor on ciphertexts WITHOUT ever seeing the score — it holds no secret key. This is the pure-Go replacement for the node-seal bridge; browsers need idea #11 (shared ciphertext serialization). Start: go run ./go-fhe/cmd/fhe-service.">
+                    <h3>GO-NATIVE FHE BLIND SCORER</h3>
+                    <p>STATUS: {services.fhe}</p>
+                    <p className="detail">lattigo BGV blind oracle (port 4010) — homomorphic (score+bonus)×factor with no secret key held. Go-native replacement for the node-seal bridge.</p>
                 </div>
             </div>
 

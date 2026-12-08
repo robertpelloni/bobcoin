@@ -59,14 +59,9 @@ type BlindScorer struct {
 // These mirror the shape of the ride-hailing example shipped with lattigo v6
 // and are far larger than this PoC needs — headroom is intentional.
 func NewBlindScorer() (*BlindScorer, error) {
-	params, err := bgv.NewParametersFromLiteral(bgv.ParametersLiteral{
-		LogN:             14,
-		LogQ:             []int{56, 55, 55, 54, 54, 54},
-		LogP:             []int{55, 55},
-		PlaintextModulus: 0x3ee0001,
-	})
+	params, err := defaultParameters()
 	if err != nil {
-		return nil, fmt.Errorf("bgv parameters: %w", err)
+		return nil, err
 	}
 
 	kgen := bgv.NewKeyGenerator(params)
@@ -113,26 +108,7 @@ func (b *BlindScorer) EncryptScore(score uint64) (*rlwe.Ciphertext, error) {
 // scalar arithmetic across lattigo versions; a production port could use the
 // dedicated MulScalar/AddScalar helpers for a smaller constant footprint.
 func (b *BlindScorer) EvaluateBlindScore(ct *rlwe.Ciphertext, bonus, factor uint64) (*rlwe.Ciphertext, error) {
-	// (score + bonus)
-	bonusPt := bgv.NewPlaintext(b.params, b.params.MaxLevel())
-	if err := b.encoder.Encode([]uint64{bonus}, bonusPt); err != nil {
-		return nil, fmt.Errorf("encode bonus: %w", err)
-	}
-	added, err := b.evaluator.AddNew(ct, bonusPt)
-	if err != nil {
-		return nil, fmt.Errorf("homomorphic add: %w", err)
-	}
-
-	// ((score + bonus) * factor)
-	factorPt := bgv.NewPlaintext(b.params, b.params.MaxLevel())
-	if err := b.encoder.Encode([]uint64{factor}, factorPt); err != nil {
-		return nil, fmt.Errorf("encode factor: %w", err)
-	}
-	multiplied, err := b.evaluator.MulNew(added, factorPt)
-	if err != nil {
-		return nil, fmt.Errorf("homomorphic multiply: %w", err)
-	}
-	return multiplied, nil
+	return evaluateCore(b.params, b.encoder, b.evaluator, ct, bonus, factor)
 }
 
 // DecryptScore decrypts a ciphertext and returns the value at slot 0. The
@@ -182,4 +158,75 @@ func (b *BlindScorer) MarshalSecretKey() ([]byte, error) {
 // MarshalPublicKey exports the public key (safe to hand to any encrypting client).
 func (b *BlindScorer) MarshalPublicKey() ([]byte, error) {
 	return b.pk.MarshalBinary()
+}
+
+// defaultParameters is the SINGLE source of truth for the BGV parameter set.
+// Every party (client, oracle, authority) MUST use these exact parameters or
+// ciphertexts will not be interchangeable — kept in one place so they cannot drift.
+func defaultParameters() (bgv.Parameters, error) {
+	params, err := bgv.NewParametersFromLiteral(bgv.ParametersLiteral{
+		LogN:             14,
+		LogQ:             []int{56, 55, 55, 54, 54, 54},
+		LogP:             []int{55, 55},
+		PlaintextModulus: 0x3ee0001,
+	})
+	if err != nil {
+		return bgv.Parameters{}, fmt.Errorf("bgv parameters: %w", err)
+	}
+	return params, nil
+}
+
+// evaluateCore is the shared homomorphic transform ((score + bonus) * factor).
+// Used by BOTH BlindScorer (client/authority) and Oracle (blind service) so the
+// two can never drift apart. Scalar constants are single-slot plaintexts
+// ([bonus,0,...], [factor,0,...]); zero padding stays zero under add/mul.
+func evaluateCore(params bgv.Parameters, encoder *bgv.Encoder, evaluator *bgv.Evaluator, ct *rlwe.Ciphertext, bonus, factor uint64) (*rlwe.Ciphertext, error) {
+	bonusPt := bgv.NewPlaintext(params, params.MaxLevel())
+	if err := encoder.Encode([]uint64{bonus}, bonusPt); err != nil {
+		return nil, fmt.Errorf("encode bonus: %w", err)
+	}
+	added, err := evaluator.AddNew(ct, bonusPt) // (score + bonus)
+	if err != nil {
+		return nil, fmt.Errorf("homomorphic add: %w", err)
+	}
+	factorPt := bgv.NewPlaintext(params, params.MaxLevel())
+	if err := encoder.Encode([]uint64{factor}, factorPt); err != nil {
+		return nil, fmt.Errorf("encode factor: %w", err)
+	}
+	multiplied, err := evaluator.MulNew(added, factorPt) // ((score + bonus) * factor)
+	if err != nil {
+		return nil, fmt.Errorf("homomorphic multiply: %w", err)
+	}
+	return multiplied, nil
+}
+
+// Oracle is the BLIND-EVALUATION party in the FHE trust topology. It holds only
+// public parameters and an evaluator — NO secret key — so it can compute on
+// ciphertexts without ever being able to learn the plaintext. This is exactly
+// what a real game/scoring service runs: clients encrypt, the oracle evaluates,
+// and only the client-side authority decrypts. This is the piece that lets us
+// retire the node-seal bridge for Go-native clients today.
+type Oracle struct {
+	params    bgv.Parameters
+	encoder   *bgv.Encoder
+	evaluator *bgv.Evaluator
+}
+
+// NewOracle builds a blind evaluator on the shared deterministic parameters. It
+// deliberately does NOT generate or hold a secret key.
+func NewOracle() (*Oracle, error) {
+	params, err := defaultParameters()
+	if err != nil {
+		return nil, err
+	}
+	return &Oracle{
+		params:    params,
+		encoder:   bgv.NewEncoder(params),
+		evaluator: bgv.NewEvaluator(params, nil),
+	}, nil
+}
+
+// Evaluate applies the blind transform to a ciphertext without learning the score.
+func (o *Oracle) Evaluate(ct *rlwe.Ciphertext, bonus, factor uint64) (*rlwe.Ciphertext, error) {
+	return evaluateCore(o.params, o.encoder, o.evaluator, ct, bonus, factor)
 }

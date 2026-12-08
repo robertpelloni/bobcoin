@@ -127,3 +127,62 @@ func TestSerializationRoundTrip(t *testing.T) {
 		t.Errorf("MarshalPublicKey: %v", err)
 	}
 }
+
+// TestOracleTrustTopology exercises the REAL FHE trust split: a CLIENT encrypts,
+// a separate blind ORACLE (no secret key) evaluates over the wire, and the client
+// decrypts. The oracle structurally cannot learn the score — it never holds sk.
+// This is the node-seal-bridge replacement for Go-native clients.
+func TestOracleTrustTopology(t *testing.T) {
+	client, err := NewBlindScorer() // holds sk (the decrypting authority)
+	if err != nil {
+		t.Fatalf("NewBlindScorer: %v", err)
+	}
+	oracle, err := NewOracle() // NO secret key — blind evaluator
+	if err != nil {
+		t.Fatalf("NewOracle: %v", err)
+	}
+
+	const score = 4242
+
+	// Client encrypts locally.
+	ct, err := client.EncryptScore(score)
+	if err != nil {
+		t.Fatalf("EncryptScore: %v", err)
+	}
+
+	// ...ships the ciphertext to the oracle over the wire...
+	wire, err := MarshalCiphertext(ct)
+	if err != nil {
+		t.Fatalf("MarshalCiphertext: %v", err)
+	}
+	received, err := UnmarshalCiphertext(wire)
+	if err != nil {
+		t.Fatalf("UnmarshalCiphertext: %v", err)
+	}
+
+	// Oracle evaluates blindly (it cannot decrypt — it has no sk).
+	evaluated, err := oracle.Evaluate(received, 10, 2)
+	if err != nil {
+		t.Fatalf("Oracle.Evaluate: %v", err)
+	}
+
+	// ...returns the evaluated ciphertext to the client, who decrypts.
+	resultWire, err := MarshalCiphertext(evaluated)
+	if err != nil {
+		t.Fatalf("MarshalCiphertext(result): %v", err)
+	}
+	resultCt, err := UnmarshalCiphertext(resultWire)
+	if err != nil {
+		t.Fatalf("UnmarshalCiphertext(result): %v", err)
+	}
+	got, err := client.DecryptScore(resultCt)
+	if err != nil {
+		t.Fatalf("DecryptScore: %v", err)
+	}
+
+	want := uint64((score + 10) * 2)
+	if got != want {
+		t.Errorf("oracle trust topology mismatch: got %d want %d", got, want)
+	}
+	t.Logf("client->oracle->client: (%d + 10) * 2 = %d (oracle never saw the score)", score, got)
+}

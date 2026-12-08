@@ -1,5 +1,16 @@
 # Changelog
 
+## [8.117.55] - 2026-04-03
+### Added — Native-Go FHE (the "port to Go" blocker is gone)
+Built a complete native-Go fully-homomorphic-encryption blind-scoring stack in the isolated `go-fhe/` module (lattigo v6 BGV), so it cannot regress the working node-seal bridge:
+  - **`BlindScorer`** — `EncryptScore` → `EvaluateBlindScore` ((score+bonus)×factor, exactly mirroring the node-seal `evaluateFHEOracle`) → `DecryptScore`. The round-trip test reproduces the JS oracle exactly (`(5000+10)×2 = 10020`) with **zero JavaScript** in the loop.
+  - **Wire serialization** — `MarshalCiphertext`/`UnmarshalCiphertext` (+ secret/public key export). Ciphertexts survive the wire (marshal → unmarshal → evaluate → decrypt, `1,573,262` bytes at current params).
+  - **`Oracle` (blind evaluator)** — holds NO secret key, the correct FHE trust topology (client encrypts → oracle evaluates → client decrypts). `TestOracleTrustTopology` proves client→oracle→client over the wire with the oracle never seeing the score.
+  - **`cmd/fhe-service`** — runnable HTTP blind-oracle service on `:4010` (`GET /fhe/health`, `POST /fhe/evaluate`), live-tested with **secure CORS** (local-origin allowlist, no wildcard).
+  - **UI** — "Go-Native FHE Blind Scorer" status card in SystemStatus with a live `/fhe/health` probe.
+  - Shared logic refactored into `defaultParameters()` + `evaluateCore()` so BlindScorer and Oracle cannot drift. 4/4 tests green.
+- **Significance:** this overturns the prior "do NOT port to Go / blocked on serialization" stance — the FHE crypto now works in Go. The only remaining gap to fully retire the node-seal bridge **for browsers** is a shared ciphertext serialization (IDEAS.md idea #11: a WASM lattigo client or a SEAL↔lattigo bridge). Go-native clients work today.
+
 ## [8.117.47] - 2026-04-03
 ### Security
 - **Frontend vulnerabilities: 9 → 0.** Cleared every advisory without a `vite-plugin-pwa` downgrade or any native-binding corruption. Root causes were transitives, fixed via surgical `overrides` + a direct-dep bump, verifying `node-seal`/`bufferutil` still load and the PWA service worker still generates (workbox precache 54 entries) after each:

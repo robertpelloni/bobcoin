@@ -88,6 +88,11 @@
 - [ ] **Groth16 / prover-network**: only with Docker registry access or a Succinct network key.
 - [ ] **React Native mobile** for native Proof-of-Vitality hardware (IDEAS #8).
 
+## Phase VIII: Native-Go FHE — Blind Scoring (v8.117.50–v8.117.55, 2026-04-03)
+- [x] **`go-fhe/` module (lattigo v6 BGV)** — native-Go fully-homomorphic-encryption blind scoring: `BlindScorer` (encrypt → (score+bonus)×factor → decrypt, exact node-seal-oracle parity), ciphertext wire serialization + key export, and a blind `Oracle` (holds NO secret key) trust topology. 4/4 tests green; isolated so it cannot regress the node-seal bridge.
+- [x] **`cmd/fhe-service`** — runnable HTTP blind-oracle service (`:4010`, `GET /fhe/health`, `POST /fhe/evaluate`) with secure CORS; **UI** status card in SystemStatus. Go-native clients work today.
+- [ ] **Browser serialization (IDEAS #11)** — the last gap to fully retire the node-seal bridge: a WASM lattigo client or a SEAL↔lattigo bridge so the frontend can produce compatible ciphertexts. Needs a decision (this overturned the prior "do NOT port to Go" stance).
+
 ## Phase VI: Consolidation & Operability (v8.117.0, 2026-11-14)
 - [x] **One-Page Dashboard:** all 17 routes embedded in the `/` Command Console under 8 high-value tabs (Arcade, DeFi, Storage, Node, Casino, Wallet & Vault, Governance, Manual), ordered by value with Arcade first; standalone routes kept for deep links.
 - [x] **Coverage Gate:** `testing/dashboard_coverage.py` keeps routes + button tooltips from regressing.

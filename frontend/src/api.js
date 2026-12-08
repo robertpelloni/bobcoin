@@ -365,7 +365,7 @@ export const submitProof = async (score, perfects, greats, replayLog = []) => {
             }
         }
     } catch (e) {
-        console.warn('SP1 prover sidecar unavailable, continuing without native proof.', e);
+        console.error('SP1 prover sidecar unavailable, continuing without native proof.', e);
     }
 
     let proofBytes = 'mock_bytes';
@@ -388,7 +388,7 @@ export const submitProof = async (score, perfects, greats, replayLog = []) => {
         proofBytes = wasm.generate_proof(score, JSON.stringify(keystrokes));
         console.log("Generated client-side input commitment (not a ZK proof; real SP1 proving happens in the sidecar).");
     } catch (e) {
-        console.warn("Failed to generate native SP1 WASM Proof, falling back to Oracle.", e);
+        console.error("Failed to generate native SP1 WASM Proof, falling back to Oracle.", e);
     }
 
     try { 

@@ -159,6 +159,11 @@ type Service struct {
 	auditClients   map[*websocket.Conn]bool
 	auditMu        sync.Mutex
 	upgrader       websocket.Upgrader
+	// Lifecycle context: background goroutines (e.g. the system-chain
+	// bootstrap retry loop) select on this so they stop promptly on Shutdown,
+	// instead of leaking and keeping a test binary alive for up to 75s.
+	ctx    context.Context
+	cancel context.CancelFunc
 }
 
 var coreArcadeAnchorMagnet = "magnet:?xt=urn:btih:1234567890abcdef1234567890abcdef12345678"
@@ -227,7 +232,10 @@ func NewService(cfg Config) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	ctx, cancel := context.WithCancel(context.Background())
 	return &Service{
+		ctx:          ctx,
+		cancel:       cancel,
 		cfg:          cfg,
 		db:           db,
 		httpClient:   &http.Client{Timeout: 15 * time.Second},
@@ -313,6 +321,12 @@ func (s *Service) initializeSystemChain() {
 	// log progress sparingly instead of one scary failure line per retry.
 	var lastErr error
 	for i := 0; i < 25; i++ {
+		// Bail out immediately on Shutdown rather than continuing to retry.
+		select {
+		case <-s.ctx.Done():
+			return
+		default:
+		}
 		if err := s.initializeSystemChainOnce(); err != nil {
 			lastErr = err
 			if i == 0 {
@@ -320,13 +334,27 @@ func (s *Service) initializeSystemChain() {
 			} else if (i+1)%5 == 0 {
 				log.Printf("[go-game-server] bootstrap attempt %d/25 still waiting: %v", i+1, err)
 			}
-			time.Sleep(3 * time.Second)
+			// Interruptible sleep so Shutdown stops the loop promptly.
+			select {
+			case <-s.ctx.Done():
+				return
+			case <-time.After(3 * time.Second):
+			}
 			continue
 		}
 		log.Printf("[go-game-server] initialized system chain: %s...", s.systemWallet.PublicKey[:16])
 		return
 	}
 	log.Printf("[go-game-server] failed to bootstrap system chain after 25 attempts: %v", lastErr)
+}
+
+// Shutdown stops background goroutines (notably the system-chain bootstrap
+// retry loop) so the process can exit promptly. Without this, a leaked retry
+// loop holds the process (and every Go test binary) alive for up to 75s.
+func (s *Service) Shutdown() {
+	if s.cancel != nil {
+		s.cancel()
+	}
 }
 
 func (s *Service) initializeSystemChainOnce() error {
@@ -442,8 +470,13 @@ func (s *Service) handleMint(w http.ResponseWriter, r *http.Request) {
 		if err == nil {
 			log.Printf("[Relayer] Fetching Solana Tx: %s", req.SolanaTxHash)
 			// Implementation would use s.solanaClient.GetTransaction
-			// For now, we perform a liveness check on the RPC
-			_, err := s.solanaClient.GetHealth(context.Background())
+			// For now, we perform a liveness check on the RPC.
+			// Bound the live Solana Devnet call with a timeout: an unbounded
+			// context.Background() let a slow/offline Devnet RPC hang the mint
+			// handler (and the test suite) indefinitely.
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			_, err := s.solanaClient.GetHealth(ctx)
+			cancel()
 			if err != nil {
 				log.Printf("[Relayer] Solana RPC offline: %v", err)
 			} else {

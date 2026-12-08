@@ -31,6 +31,9 @@ func newTestService(t *testing.T) *Service {
 		t.Fatalf("failed to create test service: %v", err)
 	}
 	t.Cleanup(func() {
+		// Stop the background bootstrap goroutine so the test binary can exit
+		// promptly instead of hanging for up to 75s on the retry loop.
+		service.Shutdown()
 		_ = service.db.Close()
 	})
 	return service

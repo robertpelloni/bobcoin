@@ -130,6 +130,33 @@ const SECTIONS = {
                 </ul>
             </>
         )
+    },
+    FHE: {
+        title: "6. NATIVE-GO FHE BLIND SCORING",
+        content: (
+            <>
+                <h2>PRIVACY BY DEFAULT: GO-NATIVE FHE</h2>
+                <p>
+                    Blind scoring lets the network compute on your game score WITHOUT ever seeing it. Your browser
+                    encrypts the score, a blind oracle evaluates <strong>(score + bonus) × factor</strong> on the ciphertext,
+                    and only you decrypt the result. The server structurally cannot learn your raw score.
+                </p>
+                <div className="tech-stack">
+                    <div className="tech-item">
+                        <h4>GO-NATIVE ENGINE (LATTIGO BGV)</h4>
+                        <p>The pure-Go FHE engine (go-fhe) runs a real BGV homomorphic scheme — the Go-native replacement for the old node-seal bridge. It computes (score + bonus) × factor exactly, matching the legacy JS oracle.</p>
+                    </div>
+                    <div className="tech-item">
+                        <h4>BLIND ORACLE (PORT 4010)</h4>
+                        <p>The go-fhe service holds NO secret key — it evaluates ciphertexts without ever being able to decrypt them. This is the trust split: you encrypt, the oracle computes blindly, you decrypt.</p>
+                    </div>
+                    <div className="tech-item">
+                        <h4>TRY IT LIVE</h4>
+                        <p>Open Network Ops → System Status → "Go-Native FHE Blind-Scoring Lab": enter a score and watch it encrypt in-browser (Go→WASM), get blindly evaluated, and decrypt — without the oracle ever seeing your number. The game's Test FHE button runs the same path (with a node-seal fallback).</p>
+                    </div>
+                </div>
+            </>
+        )
     }
 };
 
@@ -171,7 +198,7 @@ export function Manual() {
                     {SECTIONS[activeSection].content}
                     <div style={{marginTop: '3rem', borderTop: '1px solid #333', paddingTop: '2rem', textAlign: 'right'}}>
                         <button className="cyber-button" title="Continue to the next manual chapter" onClick={handleNext}>
-                            {activeSection === 'TOKENOMICS' ? 'COMPLETE INITIATION' : 'NEXT CHAPTER'}
+                            {activeSection === 'FHE' ? 'COMPLETE INITIATION' : 'NEXT CHAPTER'}
                         </button>
                     </div>
                 </div>

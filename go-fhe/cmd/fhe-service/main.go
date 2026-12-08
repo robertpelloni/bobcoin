@@ -58,11 +58,11 @@ func main() {
 // exposes key material (the oracle has none).
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"service":  "go-fhe-blind-oracle",
-		"scheme":   "BGV (lattigo v6)",
-		"mode":     "blind evaluation (no secret key held)",
-		"formula":  "(score + bonus) * factor",
-		"status":   "ok",
+		"service": "go-fhe-blind-oracle",
+		"scheme":  "BGV (lattigo v6)",
+		"mode":    "blind evaluation (no secret key held)",
+		"formula": "(score + bonus) * factor",
+		"status":  "ok",
 	})
 }
 
@@ -75,8 +75,8 @@ func handleEvaluate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bonus := parseUint(r, "bonus", 10)   // mirror the node-seal oracle default
-	factor := parseUint(r, "factor", 2)  // mirror the node-seal oracle default
+	bonus := parseUint(r, "bonus", 10)  // mirror the node-seal oracle default
+	factor := parseUint(r, "factor", 2) // mirror the node-seal oracle default
 
 	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<22)) // 4 MiB cap (ciphertexts are ~1.5 MiB)
 	if err != nil {
@@ -107,11 +107,11 @@ func handleEvaluate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status":         "ok",
-		"formula":        fmt.Sprintf("(score + %d) * %d", bonus, factor),
-		"result":         base64.StdEncoding.EncodeToString(out),
-		"resultBytes":    len(out),
-		"note":           "blind evaluation — service holds no secret key",
+		"status":      "ok",
+		"formula":     fmt.Sprintf("(score + %d) * %d", bonus, factor),
+		"result":      base64.StdEncoding.EncodeToString(out),
+		"resultBytes": len(out),
+		"note":        "blind evaluation — service holds no secret key",
 	})
 }
 
@@ -141,11 +141,11 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 // "*" for a credentialed/evaluating endpoint.
 func cors(next http.Handler) http.Handler {
 	allowed := map[string]bool{
-		"http://localhost:5173":     true, // Vite dev frontend
-		"http://127.0.0.1:5173":     true,
-		"http://localhost:4000":     true, // Node engine
-		"http://localhost:4001":     true, // Go-Lattice
-		"http://localhost:3001":     true, // Go game server
+		"http://localhost:5173": true, // Vite dev frontend
+		"http://127.0.0.1:5173": true,
+		"http://localhost:4000": true, // Node engine
+		"http://localhost:4001": true, // Go-Lattice
+		"http://localhost:3001": true, // Go game server
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if origin := r.Header.Get("Origin"); allowed[origin] {

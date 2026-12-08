@@ -163,7 +163,7 @@ type Service struct {
 	// signaling/match write to the same conn panics ('concurrent write to
 	// websocket connection'). Lock order is always auditMu -> wsWriteMu.
 	wsWriteMu sync.Mutex
-	upgrader       websocket.Upgrader
+	upgrader  websocket.Upgrader
 	// Lifecycle context: background goroutines (e.g. the system-chain
 	// bootstrap retry loop) select on this so they stop promptly on Shutdown,
 	// instead of leaking and keeping a test binary alive for up to 75s.

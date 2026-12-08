@@ -174,7 +174,7 @@ export function Manual() {
                 const stored = localStorage.getItem('lattice_arcade_wallet');
                 if (stored) checkAndUnlock('LATTICE_SCHOLAR', JSON.parse(stored), []);
                 alert("SOVEREIGN EDUCATION COMPLETE. ACHIEVEMENT UNLOCKED.");
-            } catch(e) {}
+            } catch { /* storage errors are non-fatal for the achievement */ }
         }
     };
 
@@ -184,6 +184,7 @@ export function Manual() {
                 <div className="sidebar-header">DOCS v6.1.0</div>
                 {Object.keys(SECTIONS).map(key => (
                     <button
+                        type="button"
                         key={key}
                         className={`sidebar-btn ${activeSection === key ? 'active' : ''}`}
                         onClick={() => setActiveSection(key)}
@@ -197,7 +198,7 @@ export function Manual() {
                 <div className="content-scroll">
                     {SECTIONS[activeSection].content}
                     <div style={{marginTop: '3rem', borderTop: '1px solid #333', paddingTop: '2rem', textAlign: 'right'}}>
-                        <button className="cyber-button" title="Continue to the next manual chapter" onClick={handleNext}>
+                        <button type="button" className="cyber-button" title="Continue to the next manual chapter" onClick={handleNext}>
                             {activeSection === 'FHE' ? 'COMPLETE INITIATION' : 'NEXT CHAPTER'}
                         </button>
                     </div>

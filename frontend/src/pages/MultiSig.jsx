@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { submitLatticeBlock, getLatticeFrontier, getLatticeChain, LATTICE_URL } from '../api';
+import { submitLatticeBlock, getLatticeFrontier, LATTICE_URL } from '../api';
 import { Block } from '../Block';
 import './MultiSig.css';
 
@@ -143,11 +143,11 @@ export function MultiSig() {
                     <p className="fee">CREATION FEE: 100.00 BOB</p>
                     <div className="field">
                         <label>PARTICIPANT PUBKEYS (COMMA SEPARATED)</label>
-                        <textarea className="cyber-input" value={participants} onChange={e => setParticipants(e.target.value)} placeholder="Pubkey1, Pubkey2..." />
+                        <textarea className="cyber-input" value={participants} onChange={e => setParticipants(e.target.value)} placeholder="Pubkey1, Pubkey2..." title="Comma-separated lattice public keys (base58) who co-own this vault. Each will be a signer." />
                     </div>
                     <div className="field">
                         <label>SIGNATURE THRESHOLD (M-of-N)</label>
-                        <input type="number" className="cyber-input" value={threshold} onChange={e => setThreshold(e.target.value)} />
+                        <input type="number" className="cyber-input" value={threshold} onChange={e => setThreshold(e.target.value)} title="How many signers (M) must approve out of the total (N) to move funds. M-of-N threshold." />
                     </div>
                     <button className="cyber-button" title="Create a threshold multisig vault (creation fee 100 BOB)" onClick={handleCreate} disabled={loading || balance < 100}>CREATE VAULT</button>
                 </div>

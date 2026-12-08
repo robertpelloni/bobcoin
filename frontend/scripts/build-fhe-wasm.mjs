@@ -22,7 +22,10 @@ const publicDir = join(frontendDir, 'public');
 // 1. Cross-compile the go-fhe/wasm package to js/wasm. Must run inside the
 //    go-fhe module (its own go.mod) or Go can't resolve the main package.
 console.log('building go-fhe/wasm -> js/wasm ...');
-execSync('go build -o "' + join(publicDir, 'fhe.wasm') + '" ./wasm', {
+// -ldflags='-s -w' strips the Go symbol table + DWARF debug info from the WASM.
+// The saving is marginal (the bulk is the lattigo library itself) but free; the
+// round-trip is verified unchanged.
+execSync('go build -ldflags="-s -w" -o "' + join(publicDir, 'fhe.wasm') + '" ./wasm', {
     cwd: goFheDir,
     stdio: 'inherit',
     env: { ...process.env, GOOS: 'js', GOARCH: 'wasm' },

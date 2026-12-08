@@ -1,4 +1,4 @@
-const DEFAULT_SUPERNODE_ORIGIN = import.meta.env.VITE_SUPERNODE_URL || 'http://localhost:8000';
+const DEFAULT_SUPERNODE_ORIGIN = import.meta.env.VITE_SUPERNODE_URL || 'http://localhost:8081';
 const WASM_EXEC_URL = import.meta.env.VITE_WASM_EXEC_URL || `${DEFAULT_SUPERNODE_ORIGIN}/wasm_exec.js`;
 const STORAGE_WASM_URL = import.meta.env.VITE_STORAGE_WASM_URL || `${DEFAULT_SUPERNODE_ORIGIN}/storage.wasm`;
 

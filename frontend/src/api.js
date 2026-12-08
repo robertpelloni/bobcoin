@@ -1,4 +1,4 @@
-export const SUPERNODE_URL = import.meta.env.VITE_SUPERNODE_URL || 'http://localhost:8000';
+export const SUPERNODE_URL = import.meta.env.VITE_SUPERNODE_URL || 'http://localhost:8081';
 export const API_URL = import.meta.env.VITE_GAME_HTTP_URL || 'http://localhost:3001';
 export const SIGNALING_URL = import.meta.env.VITE_GAME_SIGNALING_URL || SUPERNODE_URL || import.meta.env.VITE_GAME_SERVER_URL || 'http://localhost:3001';
 export const LATTICE_URL = import.meta.env.VITE_GO_LATTICE_URL || 'http://localhost:4001';
@@ -47,7 +47,7 @@ export const getLatticePending = async (publicKey) => {
     try {
         const res = await fetch(`${LATTICE_URL}/pending/${publicKey}`);
         return await res.json();
-    } catch (e) {
+    } catch {
         return { pending: [] };
     }
 };
@@ -56,7 +56,7 @@ export const getLatticeChain = async (publicKey) => {
     try {
         const res = await fetch(`${LATTICE_URL}/chain/${publicKey}`);
         return await res.json();
-    } catch (e) {
+    } catch {
         return { chain: [] };
     }
 };
@@ -72,7 +72,7 @@ export const getLatticeFrontier = async (publicKey) => {
             height: data.height || 0,
             balances: data.balances || {}
         };
-    } catch (e) {
+    } catch {
         return { frontier: null, balance: 0, staked_balance: 0, height: 0, balances: {} };
     }
 };
@@ -88,7 +88,7 @@ export const getGoLatticeFrontier = async (publicKey) => {
             height: data.height || 0,
             balances: data.balances || {}
         };
-    } catch (e) {
+    } catch {
         return { frontier: null, balance: 0, staked_balance: 0, height: 0, balances: {} };
     }
 };
@@ -97,7 +97,7 @@ export const getGoLatticeChain = async (publicKey) => {
     try {
         const res = await fetch(`${GO_LATTICE_URL}/chain/${publicKey}`);
         return await res.json();
-    } catch (e) {
+    } catch {
         return { chain: [] };
     }
 };
@@ -279,7 +279,7 @@ export const mintTokens = async (amount, reason) => {
     try {
         const storedKeys = localStorage.getItem('lattice_arcade_wallet');
         if (storedKeys) address = JSON.parse(storedKeys).publicKey;
-    } catch(e) {}
+    } catch {}
 
     try {
         const res = await fetch(`${API_URL}/mint`, {
@@ -319,7 +319,7 @@ export const getBankroll = async () => {
         const res = await fetch(`${API_URL}/bankroll`);
         const data = await res.json();
         return data.balance;
-    } catch(e) {
+    } catch {
         return 1000000;
     }
 }; 
@@ -345,7 +345,7 @@ export const submitProof = async (score, perfects, greats, replayLog = []) => {
     try {
         const storedKeys = localStorage.getItem('lattice_arcade_wallet');
         if (storedKeys) address = JSON.parse(storedKeys).publicKey;
-    } catch(e) {}
+    } catch {}
 
     // Real SP1 proof via the local prover sidecar (scripts/start-sp1-prover.ps1,
     // WSL). Proving is slow (minutes, CPU) — the mint button stays in its
@@ -372,7 +372,6 @@ export const submitProof = async (score, perfects, greats, replayLog = []) => {
     try {
         // Phase VI: Dynamic WebAssembly Upgrade
         // Check for latest registry WASM anchor in the Sovereign Storage Market
-        let wasmModule;
         try {
             const marketCheck = await fetch(`${SUPERNODE_URL}/market/bids`);
             const bids = await marketCheck.json();
@@ -381,7 +380,7 @@ export const submitProof = async (score, perfects, greats, replayLog = []) => {
                 console.log("[WASM-Loader] Discovered remote WASM update anchor: ", wasmRegistryUpdate.magnet);
                 // Placeholder: fetch from supernode using proxy
             }
-        } catch(e) {}
+        } catch {}
 
         const wasm = await import('./wasm/proof_of_play_wasm.js');
         await wasm.default(); // Initialize WASM
@@ -398,7 +397,7 @@ export const submitProof = async (score, perfects, greats, replayLog = []) => {
             headers: { 'Content-Type': 'application/json' }, 
             body: JSON.stringify({ 
                 proof: { 
-                    playerId: 'player_' + Math.random().toString(36).substr(2, 6), 
+                    playerId: 'player_' + Math.random().toString(36).slice(2, 8), 
                     publicValues: { score, perfects, greats, misses: 0, address, replayLog }, 
                     proofBytes: proofBytes,
                     ...(proofBytesB64 ? { proofBytesB64 } : {})

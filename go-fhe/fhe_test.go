@@ -15,8 +15,8 @@ func TestNativeBlindScoreRoundTrip(t *testing.T) {
 
 	const (
 		score  = 5000
-		bonus  = 10  // node-seal oracle constant
-		factor = 2   // node-seal oracle constant
+		bonus  = 10                       // node-seal oracle constant
+		factor = 2                        // node-seal oracle constant
 		want   = (score + bonus) * factor // 10020
 	)
 
@@ -52,9 +52,9 @@ func TestNativeBlindScoreMultipleValues(t *testing.T) {
 	}
 
 	cases := []struct{ score, want uint64 }{
-		{0, 20},      // (0 + 10) * 2
-		{1, 22},      // (1 + 10) * 2
-		{999, 2018},  // (999 + 10) * 2
+		{0, 20},          // (0 + 10) * 2
+		{1, 22},          // (1 + 10) * 2
+		{999, 2018},      // (999 + 10) * 2
 		{123456, 246932}, // (123456 + 10) * 2
 	}
 	for _, c := range cases {
@@ -73,5 +73,57 @@ func TestNativeBlindScoreMultipleValues(t *testing.T) {
 		if got != c.want {
 			t.Errorf("score %d: got %d want %d", c.score, got, c.want)
 		}
+	}
+}
+
+// TestSerializationRoundTrip proves a ciphertext survives the wire: encrypt ->
+// MarshalBinary -> UnmarshalBinary -> evaluate -> decrypt == the plaintext result.
+// This is what turns the in-process PoC into a network SERVICE (client encrypts,
+// service evaluates on the deserialized bytes without learning the score).
+func TestSerializationRoundTrip(t *testing.T) {
+	scorer, err := NewBlindScorer()
+	if err != nil {
+		t.Fatalf("NewBlindScorer: %v", err)
+	}
+
+	const score = 777
+
+	ct, err := scorer.EncryptScore(score)
+	if err != nil {
+		t.Fatalf("EncryptScore: %v", err)
+	}
+
+	// Cross the "wire": serialize, then reconstruct from bytes (a separate
+	// service would do this on the receiving end).
+	wire, err := MarshalCiphertext(ct)
+	if err != nil {
+		t.Fatalf("MarshalCiphertext: %v", err)
+	}
+	received, err := UnmarshalCiphertext(wire)
+	if err != nil {
+		t.Fatalf("UnmarshalCiphertext: %v", err)
+	}
+
+	evaluated, err := scorer.EvaluateBlindScore(received, 10, 2)
+	if err != nil {
+		t.Fatalf("EvaluateBlindScore: %v", err)
+	}
+	got, err := scorer.DecryptScore(evaluated)
+	if err != nil {
+		t.Fatalf("DecryptScore: %v", err)
+	}
+
+	want := uint64((score + 10) * 2)
+	if got != want {
+		t.Errorf("serialized round-trip mismatch: got %d want %d", got, want)
+	}
+	t.Logf("wire round-trip: (%d + 10) * 2 = %d across %d serialized bytes", score, got, len(wire))
+
+	// Key material must serialize too (for the split client/oracle/authority topology).
+	if _, err := scorer.MarshalSecretKey(); err != nil {
+		t.Errorf("MarshalSecretKey: %v", err)
+	}
+	if _, err := scorer.MarshalPublicKey(); err != nil {
+		t.Errorf("MarshalPublicKey: %v", err)
 	}
 }

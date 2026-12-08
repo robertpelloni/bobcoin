@@ -55,6 +55,7 @@ type BlindScorer struct {
 //     budget comfortable for a handful of add/mul ops without bootstrapping.
 //   - PlaintextModulus=0x3ee0001 is a 26-bit prime NTT-friendly modulus, giving
 //     exact integer arithmetic with a large enough range for scores.
+//
 // These mirror the shape of the ride-hailing example shipped with lattigo v6
 // and are far larger than this PoC needs — headroom is intentional.
 func NewBlindScorer() (*BlindScorer, error) {
@@ -144,4 +145,41 @@ func (b *BlindScorer) DecryptScore(ct *rlwe.Ciphertext) (uint64, error) {
 		return 0, fmt.Errorf("decode score: %w", err)
 	}
 	return out[0], nil
+}
+
+// ---- Wire serialization (the enabler for a Go-native FHE *service*) ----
+//
+// These make ciphertexts and keys portable across the process boundary: a client
+// encrypts a score, sends the bytes over HTTP/WebSocket, an evaluating service
+// deserializes and computes on it WITHOUT learning the value, and a decrypting
+// authority recovers the result. This is the missing piece that turns the
+// in-process PoC into a real network service. (The remaining idea-#11 gap is a
+// *browser*-compatible format so the JS client can produce these same bytes.)
+
+// MarshalCiphertext serializes a ciphertext to a compact binary form for the wire.
+func MarshalCiphertext(ct *rlwe.Ciphertext) ([]byte, error) {
+	return ct.MarshalBinary()
+}
+
+// UnmarshalCiphertext reconstructs a ciphertext from wire bytes. The producing
+// and consuming sides must share the same BGV parameters (our fixed parameter
+// literal in NewBlindScorer guarantees this deterministically).
+func UnmarshalCiphertext(data []byte) (*rlwe.Ciphertext, error) {
+	ct := &rlwe.Ciphertext{}
+	if err := ct.UnmarshalBinary(data); err != nil {
+		return nil, fmt.Errorf("unmarshal ciphertext: %w", err)
+	}
+	return ct, nil
+}
+
+// MarshalSecretKey exports the secret key (for a separate decrypting authority).
+// NOTE: private key material — in production this must only ever reach the trusted
+// decryptor, never the evaluating oracle or an open channel.
+func (b *BlindScorer) MarshalSecretKey() ([]byte, error) {
+	return b.sk.MarshalBinary()
+}
+
+// MarshalPublicKey exports the public key (safe to hand to any encrypting client).
+func (b *BlindScorer) MarshalPublicKey() ([]byte, error) {
+	return b.pk.MarshalBinary()
 }

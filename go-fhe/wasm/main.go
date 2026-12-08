@@ -9,6 +9,7 @@
 //   - bobcoinEncryptScore  — the CLIENT encrypts its score (holds the key pair).
 //   - the go-fhe service   — the blind ORACLE evaluates (score+bonus)*factor.
 //   - bobcoinDecryptScore  — the same client decrypts the result.
+//
 // The oracle never holds the secret key; the browser client does.
 //
 // KEYS: one BlindScorer (key pair) is created ONCE at module init and kept for the

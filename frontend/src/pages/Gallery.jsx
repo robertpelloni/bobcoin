@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getManifestAnchors, submitLatticeBlock, getLatticeFrontier, getLatticeChain, LATTICE_URL } from '../api';
+import { getManifestAnchors, submitLatticeBlock, getLatticeFrontier, LATTICE_URL } from '../api';
 import { Block } from '../Block';
 import './Gallery.css';
 
@@ -139,6 +139,7 @@ export function Gallery() {
                                 <select
                                     className="cyber-input"
                                     style={{flex: 1}}
+                                    title="Pick a storage manifest you've anchored on-chain to mint as an NFT, or type a custom magnet below."
                                     value={myAnchors.some(a => (a.locator || a.magnet) === nftMagnet) ? nftMagnet : ''}
                                     onChange={e => {
                                         if (e.target.value) setNftMagnet(e.target.value);

@@ -51,7 +51,9 @@ export function StorageMarket() {
                     const res = await fetch(`${LATTICE_URL}/balance/${kp.publicKey}`);
                     const data = await res.json();
                     setBalance(data.balance || 0);
-                } catch(e) {}
+                } catch {
+                    // Balance fetch failure is non-fatal; render with 0 balance.
+                }
             }
         };
 
@@ -88,7 +90,7 @@ export function StorageMarket() {
             let sporaProof = null;
             try {
                 sporaProof = await getSporaProof(expectedChallenge);
-            } catch (err) {
+            } catch {
                 alert("SPoRA Failed: You must be running an active Supernode seeding the Bobtorrent Anchors.");
                 return;
             }
@@ -140,6 +142,7 @@ export function StorageMarket() {
                             <select 
                                 className="cyber-input" 
                                 style={{ flex: 1, padding: '0.4rem' }}
+                                title="Pick a storage manifest you've anchored on-chain to publish to the market."
                                 onChange={(e) => {
                                     if (e.target.value) setMagnet(e.target.value);
                                 }}

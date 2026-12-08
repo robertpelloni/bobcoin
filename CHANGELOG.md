@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.117.33] - 2026-12-07
+### Fixed
+- **go-casino bootstrap diagnostics**: the bootstrap bankroll path logged `bootstrap mint failed: <nil>` whenever the mint endpoint answered `success:false` (transport `err` was nil), hiding the real cause. It now distinguishes a transport failure from an application-level rejection and surfaces the mint response's `error` field (e.g. relayer/Solana verification unreachable).
+### Tooling
+- **Gotcha recorded — `npm audit fix` corrupts native bindings in this environment**: running `npm audit fix` in `frontend/` pruned `node_modules/.bin` shims and truncated the `rolldown` native binding (`rolldown-binding.win32-x64-msvc.node`, 10 MB vs the correct 25 MB) and dropped the `hls.js` dependency that `@react-three/drei` imports, breaking `vite build`. Recovery is a clean `npm ci` (the lockfile was never modified) plus `npm rebuild` for `.bin` shims. Prefer `npm ci` over `npm audit fix` here; `npm rebuild` alone leaves the tree inconsistent.
+- **Frontend vulnerabilities unchanged (9: 6 moderate, 2 high, 1 critical)**: the critical is `cross-spawn` 7.0.0–7.1.0 (Windows command injection, build-time tooling only — not shipped in the static bundle). Clearing the remaining alerts requires `npm audit fix --force` (semver-major bumps across `react-router`/`ws`/`terser`/`cross-spawn`) that would risk breaking the Vite 8 / Rolldown build; deferred as build-time-only residual risk with cause recorded.
+
 ## [8.117.32] - 2026-12-07
 ### Fixed
 - **Go services now honor the centralized root `.env`** (`envloader.go` in go-lattice/go-game-server/go-supertorrent/go-casino): the Node services load the root `.env` via dotenv, but the Go port read only the raw process environment, so when launched without those vars set it fell back to hardcoded defaults that silently disagreed with the rest of the stack (e.g. go-supertorrent binding `:8000` while the frontend, built from `.env`, expects `:8081`). A dependency-free loader (KEY=VALUE, `#` comments, optional `export `/quotes, values already in the environment always win) walks up to the repo-root `.env`, restoring Node parity and making the services config-correct however they are started.

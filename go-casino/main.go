@@ -179,8 +179,20 @@ func (b *CasinoBot) bootstrap() {
 	log.Printf("[go-casino] Requesting bootstrap bankroll...")
 	payload := map[string]interface{}{"amount": 500, "reason": "Go Casino Bankroll", "address": b.wallet.PublicKey}
 	var mintResp APIResponse
-	if err := b.postJSON(b.cfg.GameServerURL+"/mint", payload, &mintResp); err != nil || !mintResp.Success {
-		log.Printf("[go-casino] bootstrap mint failed: %v", err)
+	if err := b.postJSON(b.cfg.GameServerURL+"/mint", payload, &mintResp); err != nil {
+		// Transport-level failure: the mint request never got a usable response.
+		log.Printf("[go-casino] bootstrap mint request failed: %v", err)
+		return
+	}
+	if !mintResp.Success {
+		// Application-level failure: the mint endpoint answered but declined.
+		// Surface its reason (e.g. relayer/Solana verification unreachable)
+		// instead of logging a bare <nil> that hides the real cause.
+		reason := mintResp.Error
+		if reason == "" {
+			reason = "unspecified (no error field in mint response)"
+		}
+		log.Printf("[go-casino] bootstrap mint rejected: %s", reason)
 		return
 	}
 

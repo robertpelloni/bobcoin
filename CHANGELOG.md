@@ -1,5 +1,35 @@
 # Changelog
 
+## [8.117.47] - 2026-04-03
+### Security
+- **Frontend vulnerabilities: 9 → 0.** Cleared every advisory without a `vite-plugin-pwa` downgrade or any native-binding corruption. Root causes were transitives, fixed via surgical `overrides` + a direct-dep bump, verifying `node-seal`/`bufferutil` still load and the PWA service worker still generates (workbox precache 54 entries) after each:
+  - `cross-spawn` 7.0.6 → 7.1.2 (CRITICAL ReDoS / Windows command-injection)
+  - `ws` 8.21.1 → 8.23.1 (high) and `terser` 5.51.2 → 5.51.4 (moderate)
+  - `react-router-dom` 7.18.2 → 7.18.7 (via Dependabot cherry-pick) and `serialize-javascript` 7.1.4 → 7.1.5 (via Dependabot group-bump cherry-pick; also fixed `cross-spawn`/`ws` in go-supertorrent)
+  - `glob` ≤14.0.5 and `minimatch` 7.0.0–11.0.7 — the two transitives behind the last 4 "moderate" alerts that `vite-plugin-pwa`/`workbox-build` were only flagged for depending on. Overriding these cleared all 4 without the risky semver-major plugin downgrade.
+- **Gotcha re-confirmed:** `npm audit fix` corrupts native bindings here (prunes `.bin`, truncates the rolldown binding, drops `hls.js`); use targeted `overrides` + `npm install`, then verify `node-seal` + build before trusting.
+
+## [8.117.46] - 2026-04-03
+### UI
+- **Full tooltip pass across all 17 pages (183 → 204).** Every fund-control form (staking, swap, multisig, casino, NFT mint) and the least-documented surfaces now carry explanatory tooltips:
+  - Trophies 0→4 (on-chain achievement model + permanence), Casino 1→6 (provably-fair mechanism, bet lifecycle), Supernode 1→4 (validator identity, DL/UL speed, SPoRA), Swap 3→6 (HTLC fund-lock inputs), MultiSig 3→5 (M-of-N threshold), Gallery + StorageMarket (mint-source selects).
+  - Also fixed the lint blockers surfaced along the way: unused `getLatticeChain` imports (Gallery/MultiSig), unused `activeSwaps` state (Swap), unused catch params (Casino/StorageMarket), string→template literal, explicit button `type`.
+
+## [8.117.39–8.117.42] - 2026-04-03
+### Fixed — test reliability (go-game-server + go-supertorrent flakiness RESOLVED)
+The Go parity suites were intermittently flaky (pass/fail/hang). Three layered causes, all fixed:
+- **Live external-service deps** — `newTestService`/`newTestSuperTorrentService` pointed `LatticeURL`/`GameServerURL`/`SupernodeURL` at live :4001/:3001/:8081, flaking on whatever was listening (especially when the E2E harness spawned duplicate instances). Replaced with hermetic `httptest` mocks covering every dialed endpoint (`/frontier/*`, `/pending/*`, `/process`, `/market/bids`, `/status`, `/mint`). go-supertorrent also got ~10x faster (no live waits).
+- **Real concurrency bug** — `panic: concurrent write to websocket connection`: `broadcastOracleAudit` raced the matchmaking/signaling/match-disconnect writes to one `websocket.Conn` (gorilla/websocket forbids concurrent writers). Fixed with `wsWriteMu` + `writeWS()` serializing all 6 write sites (lock order `auditMu`→`wsWriteMu`, no deadlock). This was a latent production panic, not just a test artifact.
+- **Unbounded `http.Get`** in `getTrustScore` (and a `context.Background()` Solana RPC liveness call) — bounded to 15s / 5s timeouts. Added `Service.Shutdown()` + ctx-cancellable bootstrap retry loop for clean lifecycle.
+
+Result: all 4 Go suites deterministic (8/8 + full E2E parity green). Also documented the live stack topology: the Go lattice runs on **:4001** (not :4000 — that port is squatted by an unrelated Python process; leave it).
+
+## [8.117.35–8.117.38] - 2026-04-03
+### Docs
+- **FHE architecture decision recorded (do NOT "port to Go"):** native-Go FHE is *intentionally* bridged. The frontend encrypts scores with node-seal (Microsoft SEAL) WASM; its BFV/CKKS serialization is incompatible with Go's `lattigo`, so a Go-native FHE would break frontend compatibility. The `FHE_ORACLE_BRIDGE_URL` bridge (Go orchestrates, node-seal evaluates) is the correct architecture; a native port needs a full subsystem redesign (both ends on one serialization) — a risky rewrite of a working feature, deferred deliberately.
+### Quality
+- api.js: converted catch-block `console.warn` → `console.error` per the "console.error inside catch only" logging rule.
+
 ## [8.117.33] - 2026-12-07
 ### Fixed
 - **go-casino bootstrap diagnostics**: the bootstrap bankroll path logged `bootstrap mint failed: <nil>` whenever the mint endpoint answered `success:false` (transport `err` was nil), hiding the real cause. It now distinguishes a transport failure from an application-level rejection and surfaces the mint response's `error` field (e.g. relayer/Solana verification unreachable).

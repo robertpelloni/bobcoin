@@ -6,6 +6,7 @@ import { Marketplace } from '../components/Marketplace';
 import { submitProof, getBankroll, submitFHEOracle, getOracleAudits, SIGNALING_URL, PROVER_URL } from '../api';
 import { checkAndUnlock } from '../AchievementService';
 import { generateFHEKeys, encryptInt, decryptInt } from '../fheUtils';
+import * as GoFheClient from '../services/GoFheClient';
 import { useNetwork } from '../NetworkContext';
 import { Link } from 'react-router-dom';
 
@@ -155,7 +156,7 @@ export function Dashboard() {
                     if (data.type === 'ORACLE_AUDIT' && data.audit) {
                         setOracleAudits(prev => [data.audit, ...prev.filter(a => a.id !== data.audit.id)].slice(0, 50));
                     }
-                } catch (e) {
+                } catch {
                     // Ignore non-json frames
                 }
             };
@@ -206,28 +207,61 @@ export function Dashboard() {
         }
     };
 
+    // unlockFhePhantom unlocks the achievement on a verified blind-score round-trip.
+    // Shared by both the Go-native and node-seal paths so the reward logic stays in
+    // one place (combine-redundant-paths).
+    const unlockFhePhantom = () => {
+        try {
+            const stored = localStorage.getItem('lattice_arcade_wallet');
+            if (stored) { const kp = JSON.parse(stored); checkAndUnlock('FHE_PHANTOM', kp, []); }
+        } catch { /* wallet parse errors are non-fatal for the achievement */ }
+    };
+
+    // testFHE runs a blind-scoring round-trip. PRIMARY path is native-Go FHE
+    // (Go->WASM lattigo encrypt + go-fhe blind oracle on :4010 + WASM decrypt),
+    // which computes (score + 10) * 2 without the oracle seeing the score — the
+    // pure-Go node-seal replacement (idea #11). If the WASM or the :4010 oracle is
+    // unavailable, it falls back to the legacy node-seal bridge ((score*2)+500 via
+    // the game-server oracle) so the demo always works.
     const testFHE = async () => {
-        setFheStatus('encrypting');
+        const scoreToEncrypt = score > 0 ? score : 5000;
+
+        // PRIMARY: native-Go path.
+        setFheStatus('encrypting (Go-WASM)');
+        try {
+            const enc = await GoFheClient.encryptInt(scoreToEncrypt);
+            if (enc && enc.error) throw new Error(enc.error);
+            setFheStatus('evaluating on go-fhe oracle');
+            const evaluated = await GoFheClient.evaluateBlind(enc.ciphertext, 10, 2);
+            setFheStatus('decrypting (Go-WASM)');
+            const dec = await GoFheClient.decryptInt(evaluated);
+            if (dec && dec.error) throw new Error(dec.error);
+            const expected = (scoreToEncrypt + 10) * 2;
+            if (dec.score === expected) {
+                alert(`Go-Native FHE Success! Oracle blindly computed: (${scoreToEncrypt} + 10) * 2 = ${dec.score}`);
+                unlockFhePhantom();
+                setFheStatus(null);
+                return;
+            }
+            throw new Error(`mismatch: got ${dec.score} expected ${expected}`);
+        } catch (goErr) {
+            console.warn('Go-native FHE unavailable, falling back to node-seal:', goErr.message);
+        }
+
+        // FALLBACK: legacy node-seal bridge.
+        setFheStatus('encrypting (node-seal fallback)');
         try {
             const { secretKey, publicKey, context, seal } = await generateFHEKeys();
-            const scoreToEncrypt = score > 0 ? score : 5000;
             const cipherText = await encryptInt(scoreToEncrypt, publicKey, context, seal);
             setFheStatus('sending');
-
             const oracleRes = await submitFHEOracle(cipherText);
             if (oracleRes.success) {
                 setFheStatus('decrypting');
                 const finalResult = await decryptInt(oracleRes.resultCipher, secretKey, context, seal);
                 const expected = (scoreToEncrypt * 2) + 500;
                 if (finalResult === expected) {
-                    alert(`FHE Success! Server blindly computed: (${scoreToEncrypt} * 2) + 500 = ${finalResult}`);
-                    try {
-                        const stored = localStorage.getItem('lattice_arcade_wallet');
-                        if (stored) {
-                            const kp = JSON.parse(stored);
-                            checkAndUnlock('FHE_PHANTOM', kp, []);
-                        }
-                    } catch(e) {}
+                    alert(`FHE Success (node-seal fallback)! Server blindly computed: (${scoreToEncrypt} * 2) + 500 = ${finalResult}`);
+                    unlockFhePhantom();
                 } else {
                     alert(`FHE Mismatch: Got ${finalResult} but expected ${expected}`);
                 }

@@ -36,7 +36,10 @@ export function Casino() {
                 .slice(-5)
                 .reverse();
             setHistory(casinoHistory);
-        } catch(e) {}
+        } catch {
+            // Balance fetch failure is non-fatal: the page still renders with a
+            // zero balance and empty history rather than erroring out.
+        }
     };
 
     const handleBet = async () => {
@@ -65,7 +68,7 @@ export function Casino() {
                 setTimeout(() => checkResult(), 5000);
             } else {
                 setStatus('ERROR');
-                alert("Bet failed: " + res.error);
+                alert(`Bet failed: ${res.error}`);
             }
         } catch (e) {
             setStatus('ERROR');
@@ -91,10 +94,10 @@ export function Casino() {
     return (
         <div className="casino-container">
             <h1 className="glitch" data-text="LATTICE CASINO">LATTICE CASINO</h1>
-            <p className="subtitle">AUTONOMOUS BLOCK LATTICE AMM — PROVABLY FAIR</p>
+            <p className="subtitle" title="Fairness is derived from lattice block-hash entropy: the roll is bound to a block hash that neither party controls at bet time, so outcomes are provably fair and independently verifiable.">AUTONOMOUS BLOCK LATTICE AMM — PROVABLY FAIR</p>
 
             <div className="casino-ui">
-                <div className="balance-box">
+                <div className="balance-box" title="Read from the latest block on your account's lattice chain; updates after each bet settles.">
                     <span className="label">WALLET BALANCE</span>
                     <span className="value neon-text">{balance.toFixed(4)} BOB</span>
                 </div>
@@ -106,8 +109,9 @@ export function Casino() {
                         value={betAmount} 
                         onChange={(e) => setBetAmount(Number(e.target.value))}
                         disabled={status === 'BETTING' || status === 'WAITING_FOR_ROLL'}
+                        title="Amount of BOB to wager on this 50/50 roll. The bet is a signed send block to the casino supernode."
                     />
-                    <button title="Place this bet and roll against the provably-fair casino daemon" 
+                    <button type="button" title="Place this bet and roll against the provably-fair casino daemon" 
                         className="cyber-button" 
                         onClick={handleBet}
                         disabled={status === 'BETTING' || status === 'WAITING_FOR_ROLL' || balance < betAmount}
@@ -116,7 +120,7 @@ export function Casino() {
                     </button>
                 </div>
 
-                <div className="status-display">
+                <div className="status-display" title="Bet lifecycle: READY -> BROADCASTING (send block submitted) -> WAITING (casino daemon rolls) -> WON / LOUST.">
                     {status === 'READY' && <span className="ready">READY TO ROLL</span>}
                     {status === 'BETTING' && <span className="processing">BROADCASTING BET...</span>}
                     {status === 'WAITING_FOR_ROLL' && <span className="processing">WAITING FOR CASINO ROLL...</span>}
@@ -125,7 +129,7 @@ export function Casino() {
                 </div>
             </div>
 
-            <div className="casino-history">
+            <div className="casino-history" title="Your last 5 settled bets, read from the lattice chain (matched by the casino supernode key).">
                 <h3>RECENT LATTICE BETS</h3>
                 {history.map((b, i) => (
                     <div key={i} className="history-row">

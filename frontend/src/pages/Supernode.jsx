@@ -101,12 +101,12 @@ export function Supernode() {
         <div className="supernode-container">
             <h1 className="glitch" data-text="SUPERNODE CONTROL">SUPERNODE CONTROL</h1>
 
-            <div className="node-status-panel">
+            <div className="node-status-panel" title="Live validator identity and liveness, polled from the supernode /stats endpoint every 5 seconds.">
                 <div className="status-item">
                     <span className="label">VALIDATOR ADDRESS</span>
                     <span className="value address">{stats.address}</span>
                 </div>
-                <div className="status-item">
+                <div className="status-item" title="How long this supernode process has been up and seeding.">
                     <span className="label">UPTIME</span>
                     <span className="value">{(stats.uptime / 60).toFixed(0)} MIN</span>
                 </div>
@@ -129,13 +129,15 @@ export function Supernode() {
                         <span className="value big">{stats.network.peers}</span>
                         <div className="tooltip">Number of other nodes exchanging data with this peer.</div>
                     </div>
-                     <div className="metric">
+                     <div className="metric" title="Current inbound transfer rate from the peer swarm.">
                         <span className="label">DL SPEED</span>
                         <span className="value big">{(stats.network.downloadSpeed / 1024).toFixed(1)} KB/s</span>
+                        <div className="tooltip">Inbound throughput while downloading shards from peers.</div>
                     </div>
-                     <div className="metric">
+                     <div className="metric" title="Current outbound transfer rate to the peer swarm.">
                         <span className="label">UL SPEED</span>
                         <span className="value big">{(stats.network.uploadSpeed / 1024).toFixed(1)} KB/s</span>
+                        <div className="tooltip">Outbound throughput while seeding shards to peers.</div>
                     </div>
                 </div>
             </div>
@@ -145,7 +147,7 @@ export function Supernode() {
             </div>
 
             <div className="torrents-list">
-                <h2>ACTIVE SEEDS</h2>
+                <h2 title="Files this node is seeding to the network; each contributes to your SPoRA storage proof and validator weight.">ACTIVE SEEDS</h2>
                 <table>
                     <thead>
                         <tr>

@@ -47,7 +47,7 @@ export function Trophies() {
         <div className="trophy-container">
             <h1 className="glitch" data-text="TROPHY ROOM">TROPHY ROOM</h1>
             
-            <div className="trophy-progress">
+            <div className="trophy-progress" title="Completion is computed from achievement_unlock blocks permanently recorded on your account's block-lattice chain — not from local or server state.">
                 <div className="progress-label">CRYPTOGRAPHIC COMPLETION: {unlocked.length}/{totalAchievements}</div>
                 <div className="progress-bar-container">
                     <div className="progress-bar-fill" style={{width: `${progress}%`}}></div>
@@ -61,18 +61,19 @@ export function Trophies() {
                         <div 
                             key={ach.id} 
                             className={`trophy-card ${isUnlocked ? 'unlocked' : 'locked'}`}
+                            title={isUnlocked ? `Unlocked: ${ach.title} — ${ach.desc} (signed on-chain, permanent)` : `Locked: ${ach.title} — complete its requirement to mint this achievement on-chain.`}
                             style={isUnlocked ? {borderColor: ach.color, boxShadow: `0 0 15px ${ach.color}33`} : {}}
                         >
                             <div className="trophy-icon" style={isUnlocked ? {color: ach.color} : {}}>{isUnlocked ? ach.icon : '🔒'}</div>
                             <h3 className="trophy-title">{ach.title}</h3>
                             <p className="trophy-desc">{isUnlocked ? ach.desc : '???'}</p>
-                            {isUnlocked && <div className="unlocked-badge" style={{background: ach.color}}>UNLOCKED</div>}
+                            {isUnlocked && <div className="unlocked-badge" style={{background: ach.color}} title="This achievement is permanently signed and stored on the block lattice.">UNLOCKED</div>}
                         </div>
                     );
                 })}
             </div>
 
-            <div className="trophy-footer">
+            <div className="trophy-footer" title="Achievements are minted as achievement_unlock blocks, so they are tamper-proof and verifiable by anyone with your public key.">
                 ALL ACHIEVEMENTS ARE PERMANENTLY SIGNED AND STORED ON THE BLOCK LATTICE.
             </div>
         </div>

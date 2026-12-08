@@ -2,6 +2,7 @@ import { useState, useEffect, Suspense, lazy } from 'react';
 import { API_URL, LATTICE_URL, SIGNALING_URL, SUPERNODE_URL } from '../api';
 import { checkAndUnlock } from '../AchievementService';
 import { probeStorageWasmAvailability } from '../lib/storageWasm';
+import * as GoFheClient from '../services/GoFheClient';
 import './SystemStatus.css';
 
 const CyberGrid3D = lazy(() => import('../components/CyberGrid3D').then(m => ({ default: m.CyberGrid3D })));
@@ -24,6 +25,8 @@ export function SystemStatus() {
     const [peers, setPeers] = useState({});
     const [networkRoot, setNetworkRoot] = useState('0x...');
     const [merkleRoot, setMerkleRoot] = useState('0x...');
+    // Go-Native FHE blind-scoring demo (additive; node-seal remains the game default).
+    const [fheDemo, setFheDemo] = useState({ score: 5000, step: 'idle', result: null, error: null });
     const [localBlocks, setLocalBlocks] = useState(0);
     const [networkHeight, setNetworkHeight] = useState(0);
     const [buildInfo, setBuildInfo] = useState(null);
@@ -221,6 +224,26 @@ export function SystemStatus() {
         }
     };
 
+    // runFheDemo exercises the FULL native-Go FHE flow in the browser: WASM
+    // encrypt -> go-fhe blind-oracle evaluate -> WASM decrypt. It is additive and
+    // never touches the node-seal game flow; it exists to prove the Go-native path
+    // works end-to-end (idea #11) and to surface the oracle result live.
+    const runFheDemo = async () => {
+        setFheDemo(d => ({ ...d, step: 'encrypting (WASM)', result: null, error: null }));
+        try {
+            const enc = await GoFheClient.encryptInt(fheDemo.score);
+            if (enc && enc.error) throw new Error(enc.error);
+            setFheDemo(d => ({ ...d, step: `encrypted (${enc.bytes} bytes) -> evaluating on oracle` }));
+            const evaluated = await GoFheClient.evaluateBlind(enc.ciphertext, 10, 2);
+            setFheDemo(d => ({ ...d, step: 'evaluated (blind) -> decrypting (WASM)' }));
+            const dec = await GoFheClient.decryptInt(evaluated);
+            if (dec && dec.error) throw new Error(dec.error);
+            setFheDemo(d => ({ ...d, step: 'done', result: dec.score }));
+        } catch (e) {
+            setFheDemo(d => ({ ...d, step: 'error', error: String(e.message || e) }));
+        }
+    };
+
     return (
         <div className="system-container">
             <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
@@ -332,6 +355,30 @@ export function SystemStatus() {
                     <p>STATUS: {services.fhe}</p>
                     <p className="detail">lattigo BGV blind oracle (port 4010) — homomorphic (score+bonus)×factor with no secret key held. Go-native replacement for the node-seal bridge.</p>
                 </div>
+            </div>
+
+            <div style={{border: '1px solid #0f0', padding: '1rem', marginTop: '1.5rem'}} title="Live native-Go FHE round-trip: encrypts your score in-browser with Go→WASM lattigo, sends the ciphertext to the go-fhe blind oracle which computes (score+10)×2 WITHOUT seeing the score, then decrypts the result locally. This proves the pure-Go path (IDEAS #11) end-to-end; it is additive and does not change the game, which still uses node-seal by default.">
+                <h2 style={{color: '#0f0', fontSize: '1rem', letterSpacing: '1px'}}>GO-NATIVE FHE BLIND-SCORING LAB (LIVE)</h2>
+                <p style={{color: '#888', fontSize: '0.75rem'}}>
+                    Encrypt a score in-browser with Go→WASM lattigo → blind-evaluate on the go-fhe oracle ((score + 10) × 2) → decrypt locally.
+                    The oracle never sees the score. Additive demo; the game still uses node-seal by default.
+                </p>
+                <div style={{display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap'}}>
+                    <label style={{color: '#fff', fontSize: '0.8rem'}}>
+                        SCORE:
+                        <input type="number" value={fheDemo.score} onChange={e => setFheDemo(d => ({ ...d, score: Number(e.target.value) }))}
+                            style={{marginLeft: '0.4rem', width: '7rem', background: '#111', color: '#0f0', border: '1px solid #0f0', padding: '0.3rem'}} />
+                    </label>
+                    <button className="cyber-button small" onClick={runFheDemo}>RUN NATIVE FHE ROUND-TRIP</button>
+                    <span style={{color: '#888', fontSize: '0.75rem'}}>{fheDemo.step}</span>
+                </div>
+                {fheDemo.error && <p style={{color: '#f55', fontSize: '0.75rem'}}>ERROR: {fheDemo.error}</p>}
+                {fheDemo.result !== null && (
+                    <p style={{color: '#0f0', fontSize: '0.85rem'}}>
+                        ✅ ORACLE RESULT (decrypted locally): <strong>{fheDemo.result}</strong>
+                        {' '}— computed homomorphically without the oracle ever seeing {fheDemo.score}.
+                    </p>
+                )}
             </div>
 
             <div className="architecture-view">

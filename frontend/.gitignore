@@ -1,0 +1,4 @@
+
+# Go-WASM FHE client build artifacts (regenerate via scripts/build-fhe-wasm.mjs)
+public/fhe.wasm
+public/wasm_exec.js

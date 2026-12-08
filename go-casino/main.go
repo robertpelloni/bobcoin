@@ -119,7 +119,7 @@ func (b *CasinoBot) statusHandler() http.HandlerFunc {
 			version = strings.TrimSpace(string(data))
 		}
 		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		applyCORS(w, r)
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"status":       "online",
 			"service":      "Go Casino daemon",

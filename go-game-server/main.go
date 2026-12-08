@@ -164,6 +164,7 @@ type Service struct {
 var coreArcadeAnchorMagnet = "magnet:?xt=urn:btih:1234567890abcdef1234567890abcdef12345678"
 
 func main() {
+	loadDotEnv()
 	cfg := Config{
 		Port:               envOrDefault("GAME_SERVER_PORT", "3001"),
 		LatticeURL:         envOrDefault("LATTICE_URL", "http://localhost:4001"),
@@ -1514,9 +1515,7 @@ func writeJSON(w http.ResponseWriter, status int, payload interface{}) {
 
 func withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-		w.Header().Set("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
+		applyCORS(w, r)
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return

@@ -98,6 +98,8 @@ var db = NewDBManager("lattice.sqlite")
 var lattice = NewLattice(db)
 
 func main() {
+	// Honor the centralized root .env (ports/URLs) before reading config.
+	loadDotEnv()
 	latticePort = os.Getenv("LATTICE_PORT")
 	if latticePort == "" {
 		latticePort = "4001"
@@ -134,9 +136,7 @@ func main() {
 
 	corsMiddleware := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Access-Control-Allow-Origin", "*")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+			applyCORS(w, r)
 			if r.Method == "OPTIONS" {
 				w.WriteHeader(http.StatusOK)
 				return

@@ -48,3 +48,9 @@ browser-integrated Go-native system. This overturns that old stance.
 - **React Native** (IDEAS #8) or **SP1-ZK proving** (blocked: no Windows cargo-prove).
 - **Production deploy of the go-fhe service** if the Go-native path should be live.
 - Investigate the runaway background process that rewrites docs + commits between mine.
+
+## 2026-12-08 — fix(server.js): /process must carry height + staked_balance (found by OmniCore live rig)
+
+`/process` reconstructed blocks without `height`/`staked_balance`, so the Block constructor defaulted both to 0 and Lattice.js:217 (`height === frontier.height + 1`) rejected EVERY post-open block with "Invalid link" — for any client, not just OmniCore. Two fields added to the reconstruction (with comment). Verified live: OmniCore's BobcoinClient send `542c158d…21a83` accepted and confirmed end-to-end against a local node (LATTICE_PORT=4200).
+
+Related notes for successors: (1) `game-server` `/mint` returns `Math.random()` display hashes and never creates a real lattice send — its SYSTEM_WALLET is per-boot random; the legitimate first-account path is an `open` with `link:'SYSTEM_GENESIS'` on an empty lattice. (2) SPoRA challenges are locally derivable (`parseInt(previousHash.substr(0,8),16)`); the :8081 supernode just computes the same value. (3) Lite clients now attach `{spora:{challenge}}` on send blocks — the verifier reads `spora.challenge` on every non-genesis block and crashed on null.

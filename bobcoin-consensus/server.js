@@ -137,7 +137,12 @@ app.post('/process', (req, res) => {
         const blockData = req.body.block;
         if (!blockData) return res.status(400).json({ error: 'Block data required' });
 
-        // Reconstruct block object
+        // Reconstruct block object. NOTE (2026-12-08, OmniCore integration):
+        // height and staked_balance MUST be carried over — the Block
+        // constructor defaults them to 0, and Lattice.js:217 validates
+        // `block.height === frontier.height + 1` for every non-open block,
+        // so dropping height here made every send/receive fail with
+        // "Invalid link" regardless of what the sender signed.
         const block = new Block({
             type: blockData.type,
             account: blockData.account,
@@ -145,7 +150,9 @@ app.post('/process', (req, res) => {
             balance: blockData.balance,
             link: blockData.link,
             spora: blockData.spora,
-            payload: blockData.payload
+            payload: blockData.payload,
+            height: blockData.height,
+            staked_balance: blockData.staked_balance
         });
         block.timestamp = blockData.timestamp;
         block.hash = blockData.hash;

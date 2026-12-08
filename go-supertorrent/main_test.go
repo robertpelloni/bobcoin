@@ -16,10 +16,34 @@ import (
 func newTestSuperTorrentService(t *testing.T) *SuperTorrentService {
 	t.Helper()
 	tmp := t.TempDir()
+	// Hermetic by default: mock the lattice and game-server endpoints the
+	// service dials so no test depends on live :4001/:3001 (which flaked on
+	// whatever was listening, especially when the E2E harness spawned extra
+	// service instances). Tests needing specific responses override cfg.LatticeURL
+	// (and friends) with their own httptest mock afterwards.
+	mockLattice := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/frontier/"):
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"frontier": "hermetic-frontier", "balance": 1000000.0, "height": 10.0})
+		case strings.HasPrefix(r.URL.Path, "/pending/"):
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"pending": []interface{}{}})
+		case r.URL.Path == "/process":
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "hash": "hermetic-hash"})
+		case r.URL.Path == "/market/bids":
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"bids": []interface{}{}})
+		default:
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "trustScores": map[string]float64{}})
+		}
+	}))
+	mockGameServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "hash": "hermetic-mint-hash"})
+	}))
 	cfg := Config{
 		Port:          "0",
-		LatticeURL:    "http://localhost:4001",
-		GameServerURL: "http://localhost:3001",
+		LatticeURL:    mockLattice.URL,
+		GameServerURL: mockGameServer.URL,
 		UploadsDir:    tmp + "/uploads",
 		DownloadsDir:  tmp + "/downloads",
 		ShardsDir:     tmp + "/shards",
@@ -29,8 +53,14 @@ func newTestSuperTorrentService(t *testing.T) *SuperTorrentService {
 	}
 	service, err := NewSuperTorrentService(cfg)
 	if err != nil {
+		mockLattice.Close()
+		mockGameServer.Close()
 		t.Fatalf("failed to create test supertorrent service: %v", err)
 	}
+	t.Cleanup(func() {
+		mockLattice.Close()
+		mockGameServer.Close()
+	})
 	return service
 }
 

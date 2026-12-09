@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import './Navigation.css';
+import { usePresentationMode } from '../PresentationModeContext';
 
 /**
  * Sovereign Navigation Hub
@@ -18,6 +19,7 @@ export function Navigation() {
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
     const [deferredPrompt, setDeferredPrompt] = useState(null);
     const location = useLocation();
+    const { isAdvanced, toggleMode } = usePresentationMode();
 
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -78,6 +80,10 @@ export function Navigation() {
                             <span className="icon">📲</span> INSTALL PWA
                         </button>
                     )}
+                    <button className="nav-item" onClick={toggleMode} title="Toggle presentation mode: Standard matches competitors exactly; Advanced reveals Bobcoin's superior features.">
+                        <span className="icon">{isAdvanced ? '⚡' : '🛡️'}</span> MODE: {isAdvanced ? 'ADVANCED' : 'STANDARD'}
+                    </button>
+                    {isAdvanced ? (<>
                     <NavLink
                         to="/"
                         className={({ isActive }) => (isActive || isArcade) ? "nav-item active" : "nav-item"}
@@ -120,6 +126,20 @@ export function Navigation() {
                     >
                         <span className="icon">📖</span> MANUAL
                     </NavLink>
+                    </>) : (<>
+                        <NavLink to="/wallet" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"} title="Wallet: accounts, send/receive, token balances, activity.">
+                            <span className="icon">👛</span> WALLET
+                        </NavLink>
+                        <NavLink to="/swap" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"} title="Swap: exchange tokens at the current rate.">
+                            <span className="icon">💱</span> SWAP
+                        </NavLink>
+                        <NavLink to="/explorer" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"} title="Explorer: blocks, transactions, addresses.">
+                            <span className="icon">🔍</span> EXPLORER
+                        </NavLink>
+                        <NavLink to="/manual" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"} title="Help: user manual and documentation.">
+                            <span className="icon">📖</span> HELP
+                        </NavLink>
+                    </>)}
                 </div>
                 <div className="nav-status-badge">
                     <span className="status-dot"></span> LATTICE ONLINE
@@ -127,6 +147,7 @@ export function Navigation() {
             </nav>
 
             {/* Contextual Sub-Bar for Granular Feature Access */}
+            {isAdvanced && (
             <div className="sub-nav-bar">
                 {isArcade && (
                     <div className="sub-nav-group">
@@ -171,6 +192,7 @@ export function Navigation() {
                     </div>
                 )}
             </div>
+            )}
         </header>
     );
 }

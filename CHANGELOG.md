@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.118.0] - 2026-04-03
+### Added — Parity-First UI: Standard ⇄ Advanced presentation modes (Master Directive §3A)
+Customer-facing surfaces now default to **competitor parity** (`standard` mode: a clean MetaMask/Phantom-style wallet + swap + explorer + help) while every Bobcoin-unique/superior capability (Arcade→Mint, SPoRA storage, FHE blind scoring, Chain-Integrity, 3D Consensus Matrix, Casino, Quadratic DAO, Cyber-Vault, Trophies) is **preserved but hidden behind a global switch** — flip `Standard ⇄ Advanced` to reveal the full sovereign stack. Nothing advanced is deleted or regressed; only gated so the baseline stays uncluttered.
+- `frontend/src/featureTiers.js` — feature registry classifying every surface as `standard` (parity) or `advanced` (unique/superior), each with its competitor-parity mapping.
+- `frontend/src/PresentationModeContext.jsx` — the switch: mode state + per-feature visibility + localStorage persistence (default `standard`). Defensive defaults for high-fanout safety.
+- `Navigation.jsx` — mode-aware nav + always-visible toggle; `App.jsx` wires the provider.
+- `docs/UI_PARITY_AUDIT.md` — element-by-element MetaMask/Phantom wallet parity audit (7/9 exact match, 2 supersets, 1 gap: fiat on-ramp) + the full surface tier map + an interface-variation framework.
+
 ## [8.117.74] - 2026-04-03
 ### Changed — frontend key derivation routes through @bobcoin/core (Phase 0 complete)
 `frontend/src/cryptoUtils.js` now re-exports `generateMnemonic` / `deriveKeypair` / `generateKeypair` from `@bobcoin/core` (via a Vite alias), making the shared package the **single source of truth** for key derivation. The web PWA and the future React Native app now derive IDENTICAL keypairs from one implementation — drift is impossible. The browser-only AES-256-GCM vault + TweetNaCl memo/stealth helpers remain in the frontend. Frontend builds clean; `@bobcoin/core` golden-vector parity holds.

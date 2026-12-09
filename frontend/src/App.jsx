@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { NetworkProvider } from './NetworkContext';
+import { PresentationModeProvider } from './PresentationModeContext';
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then(module => ({ default: module.Dashboard })));
 const Wallet = lazy(() => import('./pages/Wallet').then(module => ({ default: module.Wallet })));
@@ -31,6 +32,7 @@ function RouteFallback() {
 
 function App() {
   return (
+    <PresentationModeProvider>
     <NetworkProvider>
       <Router>
         <Suspense fallback={<RouteFallback />}>
@@ -58,6 +60,7 @@ function App() {
         </Suspense>
       </Router>
     </NetworkProvider>
+    </PresentationModeProvider>
   );
 }
 

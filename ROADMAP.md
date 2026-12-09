@@ -75,3 +75,24 @@
 
 ## Architecture Decision: Service Canonicalization
 The `go-game-server` and `go-supertorrent` services are now the official canonical microservices. The Node.js equivalents are officially marked for deprecation.
+
+---
+
+## Web-Client Parity Roadmap (bobmania customer-facing — `bobcoin/frontend/`)
+Source of truth: `frontend/PARITY.md`. Goal: category-archetype parity by default, bobmania
+superiority behind the feature-switch (see `frontend/COMPETITIVE_ELEMENT_AUDIT.md`).
+
+Rhythm-game archetypes (build to functionally-identical parity; superior modules switch-gated):
+- [x] **§2.2 Song Select** — browse/sort/filter, group wheel + played filter (advanced), info panel, difficulty picker, Groove Radar, personal best. (DONE — battle-tested)
+- [x] **§2.4 Results / Evaluation** — clear banner, judgment tally, score/combo/grade, effort, deep-analysis graph (advanced), personal-best, actions. (DONE — battle-tested)
+- [ ] **§2.3 Gameplay HUD** — step zone/notes, judgment text, combo, life gauge, score, progress, BPM/scroll, BGA/jacket, modifier readout.
+- [ ] **§2.1 Home & Onboarding** — landing + first-run framing.
+- [ ] **§2.5 Progression, Profile & Meta** — dancer card, level/XP, unlocks, trophies, leaderboards, rivals.
+- [ ] **§2.6 Social, Multiplayer & Live** — NetRoom lobby, matchmaking, live.
+- [ ] **§2.7 Economy, Content & Fitness** — marketplace, fitness/sweat, content.
+- [ ] **§2.8 Settings & System** — settings, system status.
+
+Cross-cutting (Section 3A):
+- [ ] Competitive element audit for every archetype (song-select + results done).
+- [ ] High-value dashboard consolidation (nav ordered by frequency/criticality).
+- [ ] Cross-surface + white-label integrity (web / mobile / themed).

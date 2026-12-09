@@ -55,3 +55,18 @@
 - [x] **Identity Verification UI (Frontend v20):** Integrated real-time "Zero-Trust" checking for publisher attestations in the Vault, backed by the Go supernode's new `VerifierService`.
 
 - [x] **Multi-Node Sync Hardening**: Gossip loops now ban peers submitting cryptographically invalid block batches.
+
+---
+
+## Web-Client Parity — Immediate Tasks (2026-12-09)
+- [ ] **Start the backend stack** to clear the 88 QA connection errors: `go-lattice` (`:4001`
+      heartbeat WS) + `go-supertorrent` (`:8000` REST /bankroll /manifests, CORS built-in).
+      Both already built (`go-lattice/lattice.exe`, `go-supertorrent/supertorrent.exe`).
+      BLOCKED: the `Start-Process` launch was rejected — awaiting a green light or a preferred
+      run method (not working around the rejection).
+- [ ] **Gameplay HUD (§2.3)** — next archetype build after Results.
+- [ ] **Re-run the 18-route Edge-CDP QA** once backends are up (expect the 88 defects to clear).
+- [ ] **Normalize formatting** on new files (prettier tab/space nits in results.js).
+- [ ] **Multi-model consensus** — needs a real orchestration surface (Muse.ai is a logged-out
+      landing page; no Gemini/ChatGPT tool in env). On hold pending a real surface.
+- [ ] Formalize §5 of PARITY.md into tracked tickets (this doc + ROADMAP.md).

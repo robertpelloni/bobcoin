@@ -38,6 +38,17 @@ PORTS = {
 
 PID_FILE = REPO_ROOT / ".services.pids"
 SP1_PORTS = {"sp1-verifier-daemon": 9823, "sp1-prover-sidecar": 9824}
+# Lattice port is overridable (rigs run it on non-default ports, e.g. 4200 when
+# 4000/4001 are taken) — the tray must probe the port the lattice actually uses.
+PORTS["go-lattice"] = int(os.environ.get("LATTICE_PORT", PORTS["go-lattice"]))
+
+ALL_PORTS = {**PORTS, **SP1_PORTS}
+
+
+def print_status():
+    """One status printer for all call sites (was three copy-pasted blocks)."""
+    for svc, online in get_services_status().items():
+        print(f"  * {svc:16}: {'ONLINE' if online else 'OFFLINE'} (Port {ALL_PORTS[svc]})")
 
 def check_port(port: int, host: str = "127.0.0.1", timeout: float = 0.5) -> bool:
     """Check if a TCP port is actively accepting connections (checks IPv4 & IPv6 localhost)."""
@@ -256,9 +267,7 @@ def run_cli_daemon():
     print("  [q] Quit daemon")
     print("=" * 60)
 
-    status = get_services_status()
-    for svc, online in status.items():
-        print(f"  * {svc:16}: {'ONLINE' if online else 'OFFLINE'} (Port {PORTS[svc]})")
+    print_status()
     print("=" * 60)
 
     if not sys.stdin.isatty():

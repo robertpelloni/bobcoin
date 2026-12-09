@@ -31,6 +31,10 @@ export function SystemStatus() {
     const [networkHeight, setNetworkHeight] = useState(0);
     const [buildInfo, setBuildInfo] = useState(null);
     const [syncing, setSyncing] = useState(false);
+    // Chain-Integrity & Node-Divergence (IDEAS #12): the local checkpoint + the last verification
+    // verdict (verified=null until checked; verified=true = matches the network majority).
+    const [chainIntegrity, setChainIntegrity] = useState({ checkpoint: null, verified: null, diverged: [], note: 'not checked yet' });
+    const [verifyingIntegrity, setVerifyingIntegrity] = useState(false);
 
     useEffect(() => {
         fetch('/build-info.json')
@@ -202,6 +206,13 @@ export function SystemStatus() {
                 if (p.blocks > maxH) maxH = p.blocks;
             });
             setNetworkHeight(maxH);
+
+            // Grab the local Merkle-anchored checkpoint (IDEAS #12) for the Chain-Integrity panel.
+            try {
+                const cpRes = await fetch(`${LATTICE_URL}/checkpoint`);
+                const cp = await cpRes.json();
+                setChainIntegrity(ci => ({ ...ci, checkpoint: cp }));
+            } catch { /* checkpoint is optional telemetry; never fail the health check for it */ }
         } catch {
             setServices(s => ({ ...s, lattice: 'OFFLINE' }));
         }
@@ -214,7 +225,45 @@ export function SystemStatus() {
         return () => clearInterval(interval);
     }, []);
 
+    // verifyIntegrity runs the Chain-Integrity divergence alarm (IDEAS #12): it gathers each
+    // reachable peer's checkpoint, POSTs them to the node's /integrity endpoint, and shows whether
+    // our chain matches the network MAJORITY (a light-client check — no full replay required).
+    const verifyIntegrity = async () => {
+        setVerifyingIntegrity(true);
+        try {
+            const local = chainIntegrity.checkpoint || (await (await fetch(`${LATTICE_URL}/checkpoint`)).json());
+            const peerCheckpoints = {};
+            for (const p of Object.values(peers)) {
+                try {
+                    peerCheckpoints[p.url] = await (await fetch(`${p.url}/checkpoint`)).json();
+                } catch { /* skip unreachable peers; the majority is computed over the rest */ }
+            }
+            const data = await (await fetch(`${LATTICE_URL}/integrity`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ peers: peerCheckpoints }),
+            })).json();
+            setChainIntegrity({
+                checkpoint: local,
+                verified: data.verified,
+                diverged: data.report?.diverged || [],
+                note: data.verified
+                    ? `chain matches the network majority (${data.report?.agreed}/${data.report?.total} nodes agree)`
+                    : `DIVERGENCE DETECTED — ${(data.report?.diverged || []).join(', ') || 'root mismatch'}`,
+            });
+        } catch (e) {
+            setChainIntegrity(ci => ({ ...ci, note: 'integrity check failed: ' + (e.message || e) }));
+        } finally {
+            setVerifyingIntegrity(false);
+        }
+    };
+
     const syncProgress = networkHeight > 0 ? (localBlocks / networkHeight) * 100 : 100;
+
+    // Badge label for the Chain-Integrity panel (avoid a nested ternary in the JSX).
+    let integrityBadge = 'READY';
+    if (chainIntegrity.verified === true) integrityBadge = 'IN SYNC';
+    else if (chainIntegrity.verified === false) integrityBadge = `DIVERGED (${chainIntegrity.diverged.length})`;
 
     const toggleFullScreen = () => {
         if (!document.fullscreenElement) {
@@ -307,6 +356,30 @@ export function SystemStatus() {
                 </div>
 
                 <p style={{color: '#888', fontSize: '0.8rem', marginTop: '1.5rem'}}>Export the current network history or bootstrap your local node from a snapshot.</p>
+            </div>
+
+            <div className="network-sync-panel" style={{background: 'rgba(0,255,0,0.04)', border: '1px solid #0f0', padding: '1.5rem', marginBottom: '2rem', textAlign: 'left'}}>
+                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
+                    <h3 style={{color: '#0f0', margin: 0}}>CHAIN INTEGRITY &amp; NODE-DIVERGENCE</h3>
+                    <button type="button" className="cyber-button small" title="Gather peer checkpoints and verify our chain against the network majority (a light-client check — no full replay)" onClick={verifyIntegrity} disabled={verifyingIntegrity}>
+                        {verifyingIntegrity ? 'CHECKING...' : 'VERIFY VS NETWORK'}
+                    </button>
+                </div>
+                <p style={{color: '#888', fontSize: '0.8rem', marginTop: 0}}>
+                    Detects partition / rollback / fork: if any node's cumulative state hash drifts from the network majority, it is flagged here.
+                </p>
+                <div style={{background: '#000', border: `1px solid ${chainIntegrity.verified === false ? '#f00' : '#0f0'}`, padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                    <div>
+                        <div style={{fontSize: '0.6rem', color: '#0f0', letterSpacing: '1px'}}>LOCAL CHECKPOINT</div>
+                        <div style={{fontFamily: 'monospace', fontSize: '0.85rem', color: '#fff'}}>
+                            H {chainIntegrity.checkpoint?.height ?? '—'} &middot; {chainIntegrity.checkpoint?.stateHash?.substring(0, 16) ?? '—'}...
+                        </div>
+                        <div style={{fontSize: '0.7rem', color: chainIntegrity.verified === false ? '#f00' : '#888', marginTop: '0.3rem'}}>{chainIntegrity.note}</div>
+                    </div>
+                    <div style={{color: chainIntegrity.verified === false ? '#f00' : '#0f0', fontSize: '0.75rem', fontWeight: 'bold', border: `1px solid ${chainIntegrity.verified === false ? '#f00' : '#0f0'}`, padding: '0.2rem 0.6rem'}}>
+                        {integrityBadge}
+                    </div>
+                </div>
             </div>
 
             <div className="status-grid">

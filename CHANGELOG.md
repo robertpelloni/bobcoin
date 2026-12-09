@@ -1,5 +1,16 @@
 # Changelog
 
+## [8.117.65] - 2026-04-03
+### Completed — Native-Go FHE: browser client, service, game integration, optimization
+Carried the go-fhe stack from engine to a fully wired, optimized system:
+  - **Browser client (idea #11 proven)** — `go-fhe/wasm/` Go→WASM lattigo module (`bobcoinEncryptScore`/`DecryptScore`/`PublicKey`) runs in a WASM runtime and produces **byte-compatible** ciphertexts (the cryptographic unknown for retiring node-seal is gone).
+  - **Runnable service** — `go-fhe/cmd/fhe-service` HTTP blind oracle on `:4010` (`/fhe/health`, `/fhe/evaluate`), **secure CORS** (local-origin allowlist, no wildcard).
+  - **Frontend integration** — `GoFheClient.js` (lazy WASM loader + oracle caller), `npm run build:fhe` (regenerates the gitignored 12.5 MB `public/fhe.wasm`), and a live **“Go-Native FHE Blind-Scoring Lab”** in SystemStatus (full WASM-encrypt → blind-evaluate → WASM-decrypt round-trip).
+  - **Game integration** — the `testFHE` demo now runs the **Go-native path primary** (unified `(score+10)×2`) with automatic **node-seal fallback**; the dual-path is deliberate (node-seal removal would break scoring if `:4010`/WASM are down).
+  - **Optimization** — BGV param tuning cut the ciphertext **8× (1,573,262 → 196,958 bytes)** and the public key 8× (2,097,320 → 262,248); `-ldflags='-s -w'` stripped the WASM (12,566,869 → 12,245,207). All 4 tests stay green with exact round-trips.
+  - **Manual** — section 6 documents Go-Native FHE blind scoring + the live Lab.
+- **Deps:** `golang.org/x/crypto` v0.45.0 → v0.60.0 in go-fhe (dependabot bump applied).
+
 ## [8.117.55] - 2026-04-03
 ### Added — Native-Go FHE (the "port to Go" blocker is gone)
 Built a complete native-Go fully-homomorphic-encryption blind-scoring stack in the isolated `go-fhe/` module (lattigo v6 BGV), so it cannot regress the working node-seal bridge:

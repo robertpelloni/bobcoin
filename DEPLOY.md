@@ -71,3 +71,8 @@ cd frontend && npm run build:fhe
 cd go-fhe && go run ./cmd/fhe-service     # listens on :4010
 ```
 Both are optional additive features — the game still uses the node-seal bridge by default (the Go-native path is exercised live in System Status → "Go-Native FHE Blind-Scoring Lab"). Requires a local Go toolchain for the WASM build (js/wasm). The 12.5 MB `public/fhe.wasm` is a build artifact (gitignored), gzips to ~3-4 MB, and is lazy-loaded.
+
+## SPA Routing — Production Host Requirement (found in v8.118.1 QA)
+The frontend is a client-side-routed SPA (`BrowserRouter`). The production host **must serve `index.html` for every route** (SPA fallback), otherwise hard-refresh / deep-linking to a sub-route (e.g. `/wallet`, `/casino`) returns `404` even though client-side navigation works. Verified during QA: a plain static file server returns `200` for `/` but `404` for `/wallet`.
+- Correct: `npx serve -s dist`, nginx `try_files $uri /index.html;`, or any host with "SPA fallback / rewrite all to index.html" enabled.
+- `ParityGate` adds client-side redirects (e.g. `/` → `/wallet` in `standard` mode) — these are in-app and don't hit the host, but the target route still needs SPA fallback on a hard reload.

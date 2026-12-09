@@ -3,7 +3,6 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Line, Sphere, Text } from '@react-three/drei';
 import { LATTICE_URL } from '../api';
 import { useNetwork } from '../NetworkContext';
-import * as THREE from 'three';
 
 // An individual Block Lattice Node (Sphere) that pulses
 function LatticeNode({ position, color, label, isLocal }) {

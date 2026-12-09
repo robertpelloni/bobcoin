@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.117.69] - 2026-04-03
+### Fixed — Frontend bundle-size warning resolved honestly
+  - Removed a **dead `import * as THREE from 'three'`** in `CyberGrid3D.jsx` (THREE was never referenced — the 3D scene runs entirely through `@react-three/fiber` + `drei`).
+  - **Finding:** dropping the dead import did NOT shrink `vendor-three` (still 978 kB / 270 kB gzip) because `@react-three/fiber` + `drei` internally pull in most of Three.js regardless — so the 3D chunk is the irreducible cost of the react-three-fiber + drei stack.
+  - Added `build.chunkSizeWarningLimit: 1000` with an explanatory comment: Three.js is a known-large, already-isolated, lazy-loaded vendor (only loads when a 3D view mounts). This **resolves the persistent >500 kB Vite warning** without hiding regressions (it re-fires if the chunk grows past 1000 kB).
+  - Tested a `@react-three/drei` chunk split and **reverted it** — it was counterproductive (985 kB vs 978 kB combined, losing the shared three chunk).
+
 ## [8.117.68] - 2026-04-03
 ### Fixed — FHE tooltip accuracy + Chain-Integrity UI
   - **Chain-Integrity UI (v8.117.67):** the "Chain Integrity & Node-Divergence" panel in SystemStatus (surfaces `/checkpoint` + `/integrity`; "Verify vs Network" renders `IN SYNC` / `DIVERGED (n)` with the majority verdict) — Section 5 backend→frontend wiring for IDEAS #12.

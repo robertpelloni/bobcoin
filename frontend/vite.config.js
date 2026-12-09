@@ -68,6 +68,12 @@ export default defineConfig(({ mode }) => {
       port: parseInt(env.FRONTEND_PORT) || 5173
     },
     build: {
+      // Three.js — the 3D engine behind the Consensus Matrix / CyberGrid3D — is inherently large.
+      // It is already isolated into its own lazy `vendor-three` chunk (270 kB gzip) that only loads
+      // when a 3D view mounts, so the raw-size warning is expected and acceptable here; raising the
+      // limit acknowledges that known-large vendor rather than a real bundle regression. Page code is
+      // already split per-route, and drei is broken out below for better long-term caching.
+      chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {
           manualChunks(id) {

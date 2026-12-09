@@ -1,5 +1,15 @@
 # Changelog
 
+## [8.117.66] - 2026-04-03
+### Added — Chain-Integrity & Node-Divergence Detection (IDEAS #12)
+Turns the cumulative state hash from a passive digest into an active safety mechanism:
+  - **`Checkpoint`** — a Merkle-anchored snapshot (block count + state hash + state root), O(1).
+  - **`DetectDivergence`** — compares the local checkpoint against peers, finds the network **majority** state (deterministic tie-break), and alarms on any node whose digest drifted (partition/rollback/fork detection).
+  - **`VerifyCheckpointAgainstMajority`** — a **light-client** check that confirms a chain matches the network majority WITHOUT full replay (one digest + root comparison).
+  - **Server wiring** — `GET /checkpoint` (gossip anchor) + `POST /integrity` (divergence alarm).
+  - 4 tests (checkpoint snapshot, in-sync, divergence + majority, light-client fork rejection); full go-lattice suite green.
+- **Scoping finding (IDEAS #13):** recorded that `anacrolix/torrent` cannot natively seed to *browser* WebTorrent peers (they speak WebRTC, not TCP/uTP); corrected to a two-track transport plan.
+
 ## [8.117.65] - 2026-04-03
 ### Completed — Native-Go FHE: browser client, service, game integration, optimization
 Carried the go-fhe stack from engine to a fully wired, optimized system:

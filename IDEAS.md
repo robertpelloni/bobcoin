@@ -53,8 +53,9 @@ Integrate Apple Health / Google Fit for **Proof of Vitality**.
 * **Impact**: Turns the state hash from a passive digest into an active safety mechanism (partition/rollback detection).
 
 ## 13. Real WebTorrent Wire-Protocol in Go (anacrolix/torrent)
-* **Concept**: `go-supertorrent` is currently a manifest/shard publication shell. Adopt the mature `github.com/anacrolix/torrent` library to speak real BitTorrent wire + DHT so a Go supernode can seed to browser WebTorrent peers natively.
+* **Concept**: `go-supertorrent` is currently a manifest/shard publication shell. Adopt the mature `github.com/anacrolix/torrent` library to speak real BitTorrent wire + DHT so a Go supernode can seed to peers natively.
 * **Impact**: Closes the last transport-parity gap with the Node stack and makes the Go supernode a first-class seeder.
+* **TECHNICAL FINDING (2026-04-03, added during scoping):** The premise "seed to browser WebTorrent peers natively" is **flawed as stated**. Browser WebTorrent peers speak **WebRTC data channels**, not TCP/uTP. `anacrolix/torrent` (fetchable at v1.64.0) speaks real TCP/uTP + DHT wire — great for **server↔server and standard BT peers** — but it does **not** reach in-browser peers without a WebRTC bridge (which the Node supernode already provides via `simple-peer`). **Corrected two-track approach:** (a) `anacrolix/torrent` for real BT wire + DHT seeding to server/standard peers (this IS the real transport-parity win); (b) keep the existing WebRTC signaling bridge for in-browser peers. Do not expect a single library to cover both transports. **Dependency caution:** `anacrolix/torrent` pulls a heavy tree (DHT, go-utp, roaring, otel) — weigh build weight vs. the server-seeding benefit before committing.
 
 ## 14. Hermetic Test Harness as Reusable Tooling
 * **Concept**: The pattern that fixed the flaky suites — spin up `httptest` mocks for every dialed endpoint + a serialized WebSocket writer — could be packaged as a small Go test harness (`testkit`) with one-call `NewHermeticService(t)` fixtures and a race-detector CI job.

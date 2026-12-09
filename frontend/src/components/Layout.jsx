@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Navigation } from './Navigation';
+import { ParityGate } from './ParityGate';
 import { getLatticeFrontier, LATTICE_URL } from '../api';
 import { deriveKeypair } from '../cryptoUtils';
 import { useNetwork } from '../NetworkContext';
@@ -51,7 +52,9 @@ export function Layout() {
             </header>
             <Navigation />
             <main className="content-container">
-                <Outlet />
+                <ParityGate>
+                    <Outlet />
+                </ParityGate>
             </main>
             <footer className="cyber-footer">
                 <div className="scanline"></div>

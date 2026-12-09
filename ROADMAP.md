@@ -108,3 +108,17 @@
 
 ## Architecture Decision: Service Canonicalization
 The `go-game-server` and `go-supertorrent` services are now the official canonical microservices. The Node.js equivalents are officially marked for deprecation.
+
+## Parity-First Presentation Layer (active — v8.118.0+)
+Goal: customer-facing surfaces (web, mobile, white-label) are visually/functionally identical to comparable competitors **by default** (`standard` mode), while every superior/unique Bobcoin capability is preserved but hidden behind a global **Standard ⇄ Advanced** switch. Yields: instant competitor parity + a demonstrable "we match them — and with one switch, we do much more" + a framework to iterate interface variations toward maximum intuitiveness.
+- [x] `featureTiers.js` registry (every surface tagged `standard`/`advanced` + competitor mapping)
+- [x] `PresentationModeContext.jsx` (the switch; default `standard`; localStorage)
+- [x] Mode-aware `Navigation` + always-visible toggle
+- [x] `ParityGate` route guard (strict parity on direct URL access)
+- [x] `docs/UI_PARITY_AUDIT.md` (element-by-element MetaMask/Phantom audit + tier map)
+- [ ] DEX/Explorer competitor audits; dashboard consolidation; white-label + mobile parity; layout variants
+
+## Long-Horizon (warm baseline maintained)
+- [ ] React Native mobile app (Phase 1+ — `@bobcoin/core` shared crypto core is ready)
+- [ ] IDEAS #13: real BT-wire SPoRA seeding for server peers (two-transport model; heavy dep, needs decision)
+- [ ] Groth16 / prover-network — blocked (no Windows `cargo-prove`; Docker registry denied)

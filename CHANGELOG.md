@@ -555,3 +555,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Attempted to resolve merge conflicts and align go-game-server with JS equivalents.
 - Updated documentation.
+
+## [8.118.1] - 2026-04-03
+### Added — Parity route gating + gap extraction
+- `frontend/src/components/ParityGate.jsx` — route-level enforcement of `standard` mode: advanced routes (arcade, casino, governance, SPoRA storage, FHE/system, etc.) redirect to `/wallet` on direct URL access, so the competitor-parity baseline is strict (MetaMask has no `/casino`). Advanced features are never deleted — only gated. Wrapped around the router `Outlet` in `Layout.jsx`.
+- Repo sanitization (Exec Protocol): verified ALL feature branches (`jules-*`, `dependabot/*`) are `0` commits ahead of `main` with no unique file changes — already contained in main, no work at risk, nothing to merge.
+- Gap extraction: `TODO.md` + `ROADMAP.md` updated with the parity-UI next actions and long-horizon milestones.

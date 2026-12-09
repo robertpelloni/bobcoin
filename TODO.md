@@ -97,3 +97,14 @@
 - [x] **ZK Production Pipeline**: Finalize the CI/CD pipeline for non-simulated RISC-V ZK proving via GitHub Actions.
 - [x] **AI-Driven NPC Agents**: Create autonomous non-player characters that interact with the chain to bootstrap initial liquidity and simulated network load.
 - [x] **Bot Node Integration**: Run the `go-casino` daemon automatically alongside the core stack via `start.sh` so it acts as an active network participant in test environments.
+
+## Parity-First UI — Immediate Actions (v8.118.x, Master Directive §3A)
+The `standard`/`advanced` presentation system is live (`featureTiers.js` + `PresentationModeContext.jsx` + `Navigation` toggle + `ParityGate` route guard). Remaining parity-UI tasks:
+- [x] **Presentation modes** — `standard` (competitor parity) ⇄ `advanced` (reveal sovereign stack), default `standard`, localStorage-persisted.
+- [x] **Route-level gating** — `ParityGate` redirects advanced routes to `/wallet` in `standard` mode for strict parity.
+- [ ] **Fiat on-ramp parity** (wallet element #9) — optional third-party provider, `standard` tier.
+- [ ] **Dashboard consolidation** — order nav/controls by frequency-of-use + task criticality; group related concepts; fold fragmented subpages into one unified page.
+- [ ] **More competitor audits** — DEX→Uniswap/Jupiter, Explorer→Etherscan/Solscan (extend `docs/UI_PARITY_AUDIT.md`).
+- [ ] **White-label theming check** — verify layout/spacing/contrast across themed tenants.
+- [ ] **Mobile/WebView parity** — mirror the `standard`/`advanced` split on the mobile nav.
+- [ ] **Layout variants** — `compact` / `guided` / `command-driven` behind the same switch (interface-variation framework).

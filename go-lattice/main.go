@@ -116,6 +116,9 @@ func main() {
 	http.HandleFunc("/anchors", handleAnchors)
 	http.HandleFunc("/anchors/", handleAccountAnchors)
 	http.HandleFunc("/proposals", handleProposals)
+	// Chain-Integrity & Node-Divergence Detection (IDEAS #12): checkpoint gossip + divergence alarm.
+	http.HandleFunc("/checkpoint", handleCheckpoint)
+	http.HandleFunc("/integrity", handleIntegrity)
 	http.HandleFunc("/votes/", handleVotes)
 	http.HandleFunc("/market/bids", handleMarketBids)
 	http.HandleFunc("/nfts", handleNFTs)
@@ -165,6 +168,35 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 		"blocks":      len(lattice.Blocks),
 		"identities":  lattice.Identities,
 		"trustScores": lattice.TrustScores,
+	})
+}
+
+// handleCheckpoint returns a Merkle-anchored checkpoint of the current chain state (IDEAS #12).
+// Nodes gossip these to detect divergence; light clients verify against them without full replay.
+func handleCheckpoint(w http.ResponseWriter, r *http.Request) {
+	json.NewEncoder(w).Encode(lattice.Checkpoint())
+}
+
+// handleIntegrity runs the divergence alarm (IDEAS #12): it compares the local checkpoint against
+// POSTed peer checkpoints {"peers":{"id":{...}}} and returns the network-majority verdict plus a
+// light-client verification result. This turns the passive state hash into an active safety check.
+func handleIntegrity(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "POST {\"peers\":{\"id\":{...checkpoint...}}} required", http.StatusMethodNotAllowed)
+		return
+	}
+	var body struct {
+		Peers map[string]Checkpoint `json:"peers"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	local := lattice.Checkpoint()
+	verified, _ := VerifyCheckpointAgainstMajority(local, body.Peers)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"verified": verified,
+		"report":   DetectDivergence(local, body.Peers),
 	})
 }
 

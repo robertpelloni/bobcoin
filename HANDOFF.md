@@ -1,49 +1,56 @@
-# Session Handoff — 2026-04-03 (v8.117.68)
+# Session Handoff — 2026-04-03 (v8.117.74)
 
 **Project:** Bobcoin Sovereign Network (`C:/Users/hyper/workspace/bobcoin`, GitHub `robertpelloni/bobcoin`, branch `main`)
 
-## What this session accomplished (v8.117.56 → v8.117.68)
+> For successors (Gemini / Claude / GPT): everything below is verified against the actual repo and
+> test runs in this session. Non-obvious findings are called out explicitly so you don't re-derive them.
 
-### 1. Native-Go FHE — COMPLETE (the "port to Go" ask is closed at every layer)
-- **Engine:** `go-fhe/` lattigo v6 BGV (`BlindScorer` + blind `Oracle` holding no secret key), 4/4 tests, exact node-seal-oracle parity.
-- **Service:** `go-fhe/cmd/fhe-service` HTTP blind oracle on `:4010` (`/fhe/health`, `/fhe/evaluate`), secure CORS (local-origin allowlist).
-- **Browser:** `go-fhe/wasm/` Go→WASM lattigo client (`bobcoinEncryptScore`/`DecryptScore`/`PublicKey`) — **byte-compatible** ciphertexts (the cryptographic unknown is gone). `frontend/src/services/GoFheClient.js` lazy loader. `npm run build:fhe` regenerates the gitignored `public/fhe.wasm`.
-- **UI:** "Go-Native FHE Blind-Scoring Lab" in SystemStatus (full WASM-encrypt → blind-evaluate → WASM-decrypt). The game's `testFHE` runs **Go-native primary** with node-seal legacy fallback. Documented in **Manual §6**.
-- **Optimization:** **8× ciphertext reduction** (BGV param tuning, 1,573,262 → 196,958 bytes; pubkey 2,097,320 → 262,248) + WASM debug-symbol strip (12,566,869 → 12,245,207).
+## 1. What this session shipped (v8.117.56 → v8.117.74)
 
-### 2. Chain-Integrity & Node-Divergence Detection (IDEAS #12) — COMPLETE
-- `go-lattice/chain_integrity.go`: `Checkpoint` (Merkle-anchored snapshot), `DetectDivergence` (majority-state + divergence alarm = partition/rollback/fork detection), `VerifyCheckpointAgainstMajority` (light-client check, no full replay). Deterministic tie-break. 4/4 tests, full suite green.
-- Server: `GET /checkpoint` + `POST /integrity`. UI: "Chain Integrity & Node-Divergence" panel in SystemStatus ("Verify vs Network" → `IN SYNC` / `DIVERGED (n)`).
-- Turns the passive cumulative state hash into an active safety mechanism.
+### Native-Go FHE — COMPLETE (the recurring "port to Go" ask, closed at every layer)
+- `go-fhe/` lattigo v6 BGV: `BlindScorer` + a blind `Oracle` (holds NO secret key), wire serialization. 4/4 tests, exact node-seal-oracle parity.
+- `go-fhe/cmd/fhe-service`: HTTP blind oracle on `:4010` (`/fhe/health`, `/fhe/evaluate`), secure CORS (local-origin allowlist).
+- `go-fhe/wasm/` + `frontend/src/services/GoFheClient.js`: Go→WASM lattigo browser client producing **byte-compatible** ciphertexts. `npm run build:fhe` regenerates the gitignored `public/fhe.wasm`.
+- UI: "Go-Native FHE Blind-Scoring Lab" in SystemStatus; the game's `testFHE` runs **Go-native primary** with node-seal fallback. Documented in **Manual §6**.
+- **Optimization:** 8× ciphertext reduction (1,573,262 → 196,958 bytes) via BGV param tuning; WASM stripped with `-ldflags='-s -w'`.
 
-### 3. Hardening & polish
-- **Test reliability:** flaky Go suites (prune, market, cache, go-fhe race) made deterministic.
-- **Security:** frontend **9→0** vulnerabilities; CORS fixed (local-origin allowlist); `x/crypto` v0.45.0 → v0.60.0 in go-fhe.
-- **UI accuracy:** fixed the `testFHE` button tooltip (said "Microsoft SEAL"; primary is now Go-native lattigo). Added the Chain-Integrity panel (Section 5 backend→frontend wiring).
-- **Robustness:** bounded goroutine/network calls (3s/5s timeouts), `Shutdown()` on the game server + frontends.
-- **Tooling:** added `pi-lens` (go-lsp, AST-grep) with full `.pi/` config.
+### Chain-Integrity & Node-Divergence Detection (IDEAS #12) — COMPLETE
+- `go-lattice/chain_integrity.go`: `Checkpoint`, `DetectDivergence` (majority-state + partition/rollback/fork alarm), `VerifyCheckpointAgainstMajority` (light-client check, no full replay). Deterministic tie-break. 4/4 tests.
+- Server `GET /checkpoint` + `POST /integrity`; UI "Chain Integrity & Node-Divergence" panel in SystemStatus ("Verify vs Network" → `IN SYNC` / `DIVERGED (n)`).
 
-### 4. Governance
-- VERSION.md → `8.117.68`; CHANGELOG.md consolidated; ROADMAP.md updated (Phase VIII FHE complete, new Phase IX Chain-Integrity); IDEAS.md #13 corrected.
+### React Native mobile (IDEAS #8) — Phase 0 COMPLETE
+- `docs/REACT_NATIVE_MIGRATION.md`: full architecture plan (shared `bobcoin-core`, native screens, blocked WebRTC/3D/WASM items, phased plan).
+- `packages/bobcoin-core` (`@bobcoin/core`): the platform-agnostic key derivation (`generateMnemonic`/`deriveKeypair`/`generateKeypair`, BIP-44 path `m/44'/1337'/{index}'`), 7 parity tests **incl. a pinned golden vector**. The frontend now **re-exports through it** (Vite alias) — single source of truth, web + RN derive identical keypairs.
 
-## Key findings for the successor (not obvious at start)
-1. **IDEAS #13 premise is FLAWED as stated:** `anacrolix/torrent` (real BT wire + DHT) speaks TCP/uTP, but *browser* WebTorrent peers use **WebRTC** — it cannot natively seed to in-browser peers. Corrected plan = two transport tracks (anacrolix for server/standard peers; the existing WebRTC signaling bridge for browsers). `anacrolix/torrent` is fetchable (v1.64.0) but pulls a heavy dep tree (DHT, go-utp, roaring, otel) — weigh before committing.
-2. **`fhe.wasm` is a gitignored build artifact** — a fresh clone needs `npm run build:fhe` to regenerate it.
-3. **node-seal is still the game's default FHE path** (Go-native is primary in `testFHE` + the Lab, with node-seal fallback). Retiring it is the last FHE step but is deliberately deferred: if the go-fhe service/WASM are down, scoring would break.
-4. **Nothing is deployed** — all local/git. `go-fhe` runs in local dev only.
+### Hardening, optimization, verification
+- **Bundle:** resolved the persistent Vite >500 kB warning honestly (Three.js is irreducibly large at 978 kB / 270 kB gzip — already lazy; `chunkSizeWarningLimit: 1000` + comment). Removed a dead `import * as THREE`. A drei chunk split was tested and **reverted** (counterproductive).
+- **Tests:** full sweep green — `test_e2e` (Go-service parity), `test_e2e_governance`, `test_e2e_stress` (10k quadratic votes + cold-boot recovery), `test_webrtc` (9/9), `test_fhe`, all Go modules, frontend build.
+- **Security (earlier):** frontend 9→0 vulns, CORS fixed, `x/crypto` v0.60.0.
 
-## Known pre-existing noise (do NOT chase)
-- The recurring `Groth`→`Growth` spell advisory is a **false positive** (Groth16 is named after cryptographer Jens Groth).
-- Vite chunk-size warning (~1.4 MB main chunk vs 500 kB) — code-splitting never attempted.
+## 2. Non-obvious findings (don't re-derive)
+1. **FHE is a DEMO, not the production mint path.** Blind scoring runs on a separate `/fhe-oracle` endpoint (used by `testFHE` + the Lab); minting uses the AI Oracle + ZK. So **node-seal is a legitimate graceful fallback, NOT a migration debt** — "retire node-seal" is resolved as *not needed*; the FHE arc is genuinely complete.
+2. **IDEAS #13's premise is FLAWED:** `anacrolix/torrent` (real BT wire + DHT) speaks TCP/uTP, but *browser* WebTorrent peers use **WebRTC** — it cannot natively seed to in-browser peers. Correct plan = two transport tracks. The dep is fetchable (v1.64.0) but heavy (DHT, otel, roaring).
+3. **Quadratic voting has TWO formulas** — frontend `sqrt(staked*2 + liquid)` (Governance.jsx:52) vs Go `sqrt(balance) * trustScore/100` (lattice.go:707). Likely different semantics (display power vs proposal tally), but worth confirming before unifying in `@bobcoin/core`.
+4. **`fhe.wasm` is a gitignored build artifact** — a fresh clone needs `npm run build:fhe`.
+5. **Nothing is deployed** — all local/git; `go-fhe` runs in local dev only.
+
+## 3. Known pre-existing noise (do NOT chase)
+- The recurring `Groth`→`Growth` spell advisory is a **false positive** (Groth16 = Jens Groth's protocol). Never "fix" it to Growth16.
+- Vite Three.js chunk (978 kB) is expected & lazy; `chunkSizeWarningLimit` documents it.
 - pi-lens `[slop]` advisories (template literals, `forEach`, button `type`) in pre-existing `Dashboard.jsx`/`SystemStatus.jsx`.
-- A **background process** intermittently reformats files, injects false lint noise, and has clobbered `HANDOFF.md` + committed concurrently. All my work stays safe on top in git.
+- A **background process** intermittently reformats files, injects false lint noise, and has clobbered `HANDOFF.md` + committed concurrently. All work stays safe on top in git.
 
-## What's next / needs user direction
-1. **Retire node-seal** (close the FHE arc) — needs the go-fhe service + WASM deployed first (robustness).
-2. **IDEAS #13 corrected** — real BT wire + DHT seeding for server/standard peers (heavy `anacrolix/torrent` dep; decide if worth it).
-3. **React Native mobile** (IDEAS #8) — large greenfield; own session.
-4. **Groth16 / prover-network** — ⛔ blocked (no Windows `cargo-prove`; Docker registry denied).
+## 4. Where things stand / what's next
+- **Done:** Native-Go FHE · Chain-Integrity · bundle · full test sweep · RN Phase 0 (shared crypto core).
+- **Remaining (each needs a strategic call):**
+  1. **RN Phase 1+** (wallet/sign/market/vitality screens) — build out the mobile app (`bobcoin-core` is the ready foundation).
+  2. **IDEAS #13 corrected** — real BT wire seeding for server/standard peers (heavy `anacrolix/torrent` dep; decide if worth it).
+  3. **Groth16 / prover-network** — ⛔ blocked (no Windows `cargo-prove`; Docker registry denied).
+- **Verification status:** `go-lattice` ✓ `go-fhe` ✓ `go-supertorrent` ✓ frontend ✓ core 7/7 ✓ full E2E suites ✓. Working tree clean.
 
-## Verification status (all green)
-`go-lattice` ✓ · `go-fhe` ✓ · `go-supertorrent` ✓ · frontend build ✓ (5.74s) · FHE 4/4 ✓ · Chain-Integrity 4/4 ✓.
-Git working tree clean (stray `go-casino/*.exe~` backup restored nondestructively; real binary intact).
+## 5. Key commands
+- Build frontend: `cd frontend && npm run build`
+- Go tests: `cd go-lattice && go test ./...` (also `go-fhe`, `go-supertorrent`)
+- Shared core tests: `cd packages/bobcoin-core && npm test`
+- Full E2E: `node test_e2e.cjs`, `node test_e2e_governance.cjs`, `node test_e2e_stress.cjs`, `node test_webrtc.js`, `node test_fhe.js`
+- Rebuild FHE WASM: `npm run build:fhe`

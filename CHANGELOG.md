@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.117.73] - 2026-04-03
+### Added — @bobcoin/core shared package (React Native Phase 0)
+First concrete slice of the mobile migration (docs/REACT_NATIVE_MIGRATION.md §6 Phase 0):
+  - `packages/bobcoin-core` (`@bobcoin/core`) — the platform-agnostic crypto shared by the web PWA and the future React Native app: `generateMnemonic` / `deriveKeypair` (BIP-44 path `m/44'/1337'/{index}'`) / `generateKeypair`. Exact port of the pure half of `frontend/src/cryptoUtils.js`.
+  - **7 parity tests** (incl. a **pinned golden vector**) prove determinism, index separation, the derivation path, and Ed25519 key structure — so a mnemonic created on the web restores the same account on mobile and vice-versa.
+  - Establishes the single source of truth for key derivation ahead of the frontend rewiring; the browser-only AES-256-GCM vault intentionally stays in the frontend.
+
+
 ## [8.117.72] - 2026-04-03
 ### Added — React Native migration architecture plan (IDEAS #8, Tier-3 spike)
 A bounded architecture spike to keep the mobile initiative warm (not a half-built app):

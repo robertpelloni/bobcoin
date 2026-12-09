@@ -34,6 +34,9 @@ export const FEATURES = {
   decentralizedInfra: { tier: 'superior', label: 'Decentralized Infra (Supernode/Storage/Swarm)' },
   governance:         { tier: 'superior', label: 'Governance' },
   vrTooling:          { tier: 'superior', label: 'Advanced Engine / VR / Ghost Tooling' },
+  // Sub-feature within the song-select surface: bobmania's added organizational layer
+  // (custom group wheel + played/unplayed filter) beyond competitor song-select.
+  songSelectOrganize: { tier: 'superior', label: 'Song-Select Power Organization (Group Wheel + Played Filter)' },
 };
 
 // Default flag state. `parityOnly` is the master switch:

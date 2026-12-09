@@ -8,6 +8,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FeatureSwitch } from '../components/FeatureSwitch.jsx';
 import {
     loadCatalog,
     groupsOf,
@@ -125,15 +126,18 @@ export function SongSelect() {
                         <option key={d} value={d}>{d.toUpperCase()}</option>
                     ))}
                 </select>
-                <select className="ss-select" value={playedFilter} onChange={(e) => setPlayedFilter(e.target.value)} aria-label="Filter by played status">
-                    <option value="ALL">ALL SONGS</option>
-                    <option value="PLAYED">PLAYED</option>
-                    <option value="UNPLAYED">UNPLAYED</option>
-                </select>
+                <FeatureSwitch flag="songSelectOrganize">
+                    <select className="ss-select" value={playedFilter} onChange={(e) => setPlayedFilter(e.target.value)} aria-label="Filter by played status">
+                        <option value="ALL">ALL SONGS</option>
+                        <option value="PLAYED">PLAYED</option>
+                        <option value="UNPLAYED">UNPLAYED</option>
+                    </select>
+                </FeatureSwitch>
                 <span className="ss-count">{visibleSongs.length} / {catalog.length} SONGS</span>
             </div>
 
             {/* Group / folder bar */}
+            <FeatureSwitch flag="songSelectOrganize">
             <div className="ss-groups" role="tablist" aria-label="Song groups">
                 {groups.map((g) => (
                     <button
@@ -148,6 +152,7 @@ export function SongSelect() {
                     </button>
                 ))}
             </div>
+            </FeatureSwitch>
 
             {/* Left: selected-song info panel */}
             <aside className="ss-info">

@@ -86,7 +86,7 @@
 - [x] **SP1 v6 migration + WSL toolchain**, compressed prover sidecar, verifier daemon (byte protocol, ~1s verifies), Go bridge with auto-recovery, Dashboard mint wiring, tray + System Status representation.
 - [x] **Groth16 evaluated**: blocked on the gnark Docker image in this environment; compressed remains the production mode.
 - [ ] **Groth16 / prover-network**: only with Docker registry access or a Succinct network key.
-- [ ] **React Native mobile** for native Proof-of-Vitality hardware (IDEAS #8).
+- [ ] **React Native mobile** for native Proof-of-Vitality hardware (IDEAS #8) — architecture plan written in `docs/REACT_NATIVE_MIGRATION.md` (Tier-3 warm-keeping spike): shared `bobcoin-core` extraction is the prerequisite; crypto + API port cleanly; the hard mobile-specific work is WebRTC seeding (defer via server-mediated storage) and Proof-of-Vitality hardware capture. Phase 0 extract → wallet → sign → market → vitality.
 
 ## Phase VIII: Native-Go FHE — Blind Scoring (v8.117.50–v8.117.55, 2026-04-03)
 - [x] **`go-fhe/` module (lattigo v6 BGV)** — native-Go fully-homomorphic-encryption blind scoring: `BlindScorer` (encrypt → (score+bonus)×factor → decrypt, exact node-seal-oracle parity), ciphertext wire serialization + key export, and a blind `Oracle` (holds NO secret key) trust topology. 4/4 tests green; isolated so it cannot regress the node-seal bridge.

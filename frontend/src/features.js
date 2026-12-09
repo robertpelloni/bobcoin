@@ -37,6 +37,8 @@ export const FEATURES = {
   // Sub-feature within the song-select surface: bobmania's added organizational layer
   // (custom group wheel + played/unplayed filter) beyond competitor song-select.
   songSelectOrganize: { tier: 'superior', label: 'Song-Select Power Organization (Group Wheel + Played Filter)' },
+  // Sub-feature within the results surface: bobmania's added deep-analysis graph.
+  resultsAnalysis:   { tier: 'superior', label: 'Results Deep-Analysis Graph' },
 };
 
 // Default flag state. `parityOnly` is the master switch:

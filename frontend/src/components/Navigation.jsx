@@ -13,6 +13,7 @@ const NAV_ITEMS = [
     // Parity tier — the rhythm-dance category core (default visible)
     { to: '/',          icon: '🎮', label: 'HOME',        flag: 'home' },
     { to: '/songs',     icon: '🎵', label: 'SONGS',       flag: 'songSelect' },
+    { to: '/results',   icon: '🏆', label: 'RESULTS',     flag: 'results' },
     { to: '/trophies',  icon: '🏆', label: 'PROGRESS',    flag: 'progression' },
     { to: '/system',    icon: '🖥️', label: 'SYSTEM',      flag: 'systemStatus' },
     { to: '/mobile',    icon: '📱', label: 'MOBILE',      flag: 'mobile' },

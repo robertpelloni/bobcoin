@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.117.72] - 2026-04-03
+### Added — React Native migration architecture plan (IDEAS #8, Tier-3 spike)
+A bounded architecture spike to keep the mobile initiative warm (not a half-built app):
+  - `docs/REACT_NATIVE_MIGRATION.md` maps the web wallet to React Native (Expo). The shared `bobcoin-core` extraction (API + crypto + consensus + business logic) is the single prerequisite; crypto (TweetNaCl / HD derivation) and the API port cleanly.
+  - Names the hard mobile-specific risks up front: **WebRTC seeding** (RN has no browser WebRTC — defer via server-mediated storage, mirroring the IDEAS #13 finding), **Three.js 3D** (drop for v1), **WASM FHE** (route through the go-fhe `:4010` HTTP oracle).
+  - Phased plan: core extraction → wallet → sign/submit → market/governance → Proof-of-Vitality hardware capture. Plus open product questions for the owner.
+
+
 ## [8.117.71] - 2026-04-03
 ### Verified — complete test-suite sweep (Section 4 exhaustive testing)
 Every test suite green, full-stack:

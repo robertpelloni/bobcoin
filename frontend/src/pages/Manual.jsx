@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { checkAndUnlock } from '../AchievementService';
 import './Manual.css';
 
@@ -118,9 +119,9 @@ export function Manual() {
             // Reached the end! Unlock Achievement
             try {
                 const stored = localStorage.getItem('bobcoin_wallet');
-                if (stored) checkAndUnlock('LATTICE_SCHOLAR', JSON.parse(stored), []);
+                if (stored) { checkAndUnlock('LATTICE_SCHOLAR', JSON.parse(stored), []); }
                 alert("SOVEREIGN EDUCATION COMPLETE. ACHIEVEMENT UNLOCKED.");
-            } catch(e) {}
+            } catch { /* unlock is best-effort; ignore */ }
         }
     };
 
@@ -131,6 +132,7 @@ export function Manual() {
                 {Object.keys(SECTIONS).map(key => (
                     <button
                         key={key}
+                        type="button"
                         className={`sidebar-btn ${activeSection === key ? 'active' : ''}`}
                         onClick={() => setActiveSection(key)}
                     >
@@ -142,7 +144,7 @@ export function Manual() {
                 <div className="content-scroll">
                     {SECTIONS[activeSection].content}
                     <div style={{marginTop: '3rem', borderTop: '1px solid #333', paddingTop: '2rem', textAlign: 'right'}}>
-                        <button className="cyber-button" onClick={handleNext}>
+                        <button type="button" className="cyber-button" onClick={handleNext}>
                             {activeSection === 'TOKENOMICS' ? 'COMPLETE INITIATION' : 'NEXT CHAPTER'}
                         </button>
                     </div>

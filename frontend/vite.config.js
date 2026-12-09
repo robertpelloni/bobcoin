@@ -64,6 +64,14 @@ export default defineConfig(({ mode }) => {
     define: {
       '__APP_VERSION__': JSON.stringify(version)
     },
+    // Phase 0 shared core (docs/REACT_NATIVE_MIGRATION.md): route key derivation through
+    // @bobcoin/core so the web PWA and the future React Native app share ONE source of truth
+    // and cannot drift. The package's golden-vector test pins the exact derived keys.
+    resolve: {
+      alias: {
+        '@bobcoin/core': path.resolve(__dirname, '../packages/bobcoin-core/index.js')
+      }
+    },
     server: {
       port: parseInt(env.FRONTEND_PORT) || 5173
     },
@@ -71,8 +79,8 @@ export default defineConfig(({ mode }) => {
       // Three.js — the 3D engine behind the Consensus Matrix / CyberGrid3D — is inherently large.
       // It is already isolated into its own lazy `vendor-three` chunk (270 kB gzip) that only loads
       // when a 3D view mounts, so the raw-size warning is expected and acceptable here; raising the
-      // limit acknowledges that known-large vendor rather than a real bundle regression. Page code is
-      // already split per-route, and drei is broken out below for better long-term caching.
+      // limit acknowledges that known-large vendor rather than a real bundle regression. Page code
+      // is already split per-route for better caching.
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {

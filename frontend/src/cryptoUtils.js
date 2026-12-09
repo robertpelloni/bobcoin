@@ -1,47 +1,13 @@
 import nacl from 'tweetnacl';
 import bs58 from 'bs58';
 
-/**
- * Generate a pseudo-mnemonic for prototype purposes
- */
-export function generateMnemonic() {
-    const words = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "kilo", "lima", "mike", "november", "oscar", "papa", "quebec", "romeo", "sierra", "tango", "uniform", "victor", "whiskey", "xray", "yankee", "zulu"];
-    let mnemonic = [];
-    for(let i=0; i<12; i++) {
-        mnemonic.push(words[Math.floor(Math.random() * words.length)]);
-    }
-    return mnemonic.join(" ");
-}
+// Phase 0 shared core (docs/REACT_NATIVE_MIGRATION.md): key derivation now lives in
+// @bobcoin/core so the web PWA and the future React Native app derive IDENTICAL keypairs
+// from one source of truth (verified by the package's golden-vector test). Re-exported here
+// so existing web imports are unchanged; the browser-only vault (encryptVault/decryptVault)
+// and TweetNaCl helpers below remain local.
+export { generateMnemonic, deriveKeypair, generateKeypair } from '@bobcoin/core';
 
-/**
- * Derive deterministic keypair from a seed string (mnemonic) and account index (BIP-44 style)
- */
-export async function deriveKeypair(mnemonic, index = 0) {
-    const derivationPath = `m/44'/1337'/${index}'`;
-    const msgBuffer = new TextEncoder().encode(mnemonic + derivationPath);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    const seed = new Uint8Array(hashBuffer);
-    const kp = nacl.sign.keyPair.fromSeed(seed);
-    const boxKp = nacl.box.keyPair.fromSecretKey(seed);
-    
-    return {
-        publicKey: bs58.encode(kp.publicKey),
-        privateKey: bs58.encode(kp.secretKey),
-        boxPublicKey: bs58.encode(boxKp.publicKey),
-        boxPrivateKey: bs58.encode(boxKp.secretKey),
-        mnemonic: mnemonic,
-        index: index,
-        derivationPath: derivationPath
-    };
-}
-
-/**
- * Generate a new Ed25519 Keypair (nacl.sign.keyPair)
- */
-export async function generateKeypair() {
-    const mnemonic = generateMnemonic();
-    return await deriveKeypair(mnemonic);
-}
 
 /**
  * Hash data using SHA-256 (Web Crypto API)

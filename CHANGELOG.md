@@ -1,5 +1,10 @@
 # Changelog
 
+## [8.117.74] - 2026-04-03
+### Changed — frontend key derivation routes through @bobcoin/core (Phase 0 complete)
+`frontend/src/cryptoUtils.js` now re-exports `generateMnemonic` / `deriveKeypair` / `generateKeypair` from `@bobcoin/core` (via a Vite alias), making the shared package the **single source of truth** for key derivation. The web PWA and the future React Native app now derive IDENTICAL keypairs from one implementation — drift is impossible. The browser-only AES-256-GCM vault + TweetNaCl memo/stealth helpers remain in the frontend. Frontend builds clean; `@bobcoin/core` golden-vector parity holds.
+
+
 ## [8.117.73] - 2026-04-03
 ### Added — @bobcoin/core shared package (React Native Phase 0)
 First concrete slice of the mobile migration (docs/REACT_NATIVE_MIGRATION.md §6 Phase 0):

@@ -1,4 +1,41 @@
-# Session Handoff - 2026-04-12 (v8.107.1)
+# Session Handoff - 2026-12-09 (v8.108.0)
+
+## Executive Summary
+Web-client parity-first UI build + QA round. Built and QA'd the song-select parity archetype and the
+Parity⇄Superiority feature-switch (battle-test verified live), repaired a corrupted `package-lock.json` that
+blocked all installs, and ran an 18-route Edge-CDP E2E sweep that found and fixed a real crash bug
+(`Manual.jsx` missing `useState`). All work is on branch `parity-song-select-20261209` (pushed).
+
+## What This Pass Added
+- **Song-select parity archetype** (`src/pages/SongSelect.jsx/css`, `src/data/songs.js`): 8-mode sort bar
+  (group/title/BPM/artist/length/difficulty/plays/score), difficulty + played-status filters, music-group
+  wheel/tabs (ALL/ORIGINALS/CLASSICS/ANIME/ELECTRONICA), metadata song cards, live `n/n` counter. Renders clean (196 nodes).
+- **Feature-switch runtime** (`src/features.js`, `src/FeatureContext.jsx`, `src/components/FeatureSwitch.jsx`):
+  the Parity⇄Superiority master toggle genuinely reveals/hides bobmania's advanced layer (verified live).
+- **`package-lock.json` repaired** (was corrupted: illegal trailing comma + stray `}`), breaking `npm ci`/`npm install`.
+  Regenerated clean. NOTE: bobcoin is an **npm** project (not pnpm).
+- **QA P1 fix**: `Manual.jsx` used `useState` without importing it — `/manual` crashed. Added the import + lint cleanups.
+
+## QA Coverage (Edge CDP `:9222`, 18 routes, Runtime/Log/Network listeners)
+12/18 routes render full content · 88 blocking defects — **all remaining are backend-dependency** (operational):
+WS `ws://localhost:4001/heartbeat` connection-refused + REST `http://localhost:8000` CORS / `net::ERR_FAILED`.
+Full matrix + triage: `frontend/QA_FINDINGS_2026-12-09.md`.
+
+## Non-Obvious Discoveries
+- **Muse.ai is NOT a multi-model chat** — `https://muse.ai/` is "Muse — Your Personal AI Agent from Meta", a
+  logged-out marketing landing page (no chat input, no project thread, no Gemini/ChatGPT orchestration). The
+  Section 2 multi-model consensus is **unsatisfiable** here and was not fabricated; no other multi-model tool exists.
+- Vite QA: use a **fresh instance** (a stale pre-fix server on an old port serves a broken state where React never
+  mounts). Healthy QA server on `:5174`.
+- Repo is a nested submodule chain (workspace→bobmani→bobmania→bobcoin); was on detached HEAD → new branch created.
+
+## Recommended Next Steps
+1. Start the bobcoin backend stack (game-server `:4001`, API `:8000` + CORS) to clear the 88 operational defects, then re-QA.
+2. Wire the remaining archetypes (results, gameplay, multiplayer, progression, quests, social, profile) behind the feature-switch.
+3. Deepen per-element advanced/superior gating within pages (progressive-disclosure depth).
+4. Multi-model consensus needs a real orchestration surface (none available now).
+
+## Prior Session Summary (v8.107.1)
 
 ## Executive Summary
 Completed the native Go porting for ZK/FHE logic within `go-game-server` and finalized the 1:1 Governance Enactment Delays parity between JS and Go consensus engines.

@@ -2,6 +2,8 @@ import { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { NetworkProvider } from './NetworkContext';
+import { FeatureProvider } from './FeatureContext.jsx';
+import { FeatureRoute } from './components/FeatureSwitch.jsx';
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then(module => ({ default: module.Dashboard })));
 const Wallet = lazy(() => import('./pages/Wallet').then(module => ({ default: module.Wallet })));
@@ -20,6 +22,7 @@ const DEX = lazy(() => import('./pages/DEX').then(module => ({ default: module.D
 const Vault = lazy(() => import('./pages/Vault').then(module => ({ default: module.Vault })));
 const MultiSig = lazy(() => import('./pages/MultiSig').then(module => ({ default: module.MultiSig })));
 const Manual = lazy(() => import('./pages/Manual').then(module => ({ default: module.Manual })));
+const SongSelect = lazy(() => import('./pages/SongSelect').then(module => ({ default: module.SongSelect })));
 
 function RouteFallback() {
   return (
@@ -31,33 +34,42 @@ function RouteFallback() {
 
 function App() {
   return (
-    <NetworkProvider>
-      <Router>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route path="/" element={<Layout />}>
-              <Route index element={<Dashboard />} />
-              <Route path="wallet" element={<Wallet />} />
-              <Route path="governance" element={<Governance />} />
-              <Route path="mobile" element={<Mobile />} />
-              <Route path="market" element={<StorageMarket />} />
-              <Route path="supernode" element={<Supernode />} />
-              <Route path="system" element={<SystemStatus />} />
-              <Route path="explorer" element={<Explorer />} />
-              <Route path="trophies" element={<Trophies />} />
-              <Route path="casino" element={<Casino />} />
-              <Route path="swap" element={<Swap />} />
-              <Route path="gallery" element={<Gallery />} />
-              <Route path="staking" element={<Staking />} />
-              <Route path="dex" element={<DEX />} />
-              <Route path="vault" element={<Vault />} />
-              <Route path="multisig" element={<MultiSig />} />
-              <Route path="manual" element={<Manual />} />
-            </Route>
-          </Routes>
-        </Suspense>
-      </Router>
-    </NetworkProvider>
+    // FeatureProvider wraps the whole app so the "parity default / superiority on a switch"
+    // flag state is available to every route, nav item, and UI module, and persists across
+    // the web client, mobile wrapper, and whitelabel surfaces.
+    <FeatureProvider>
+      <NetworkProvider>
+        <Router>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<Layout />}>
+                {/* Parity tier (category-archetype) — always reachable */}
+                <Route index element={<Dashboard />} />
+                <Route path="mobile" element={<Mobile />} />
+                <Route path="system" element={<SystemStatus />} />
+                <Route path="trophies" element={<Trophies />} />
+                <Route path="songs" element={<SongSelect />} />
+                <Route path="gallery" element={<Gallery />} />
+                <Route path="manual" element={<Manual />} />
+
+                {/* Superior tier (bobmania-unique) — gated; hidden in Parity Mode */}
+                <Route path="wallet" element={<FeatureRoute flag="advancedEconomy"><Wallet /></FeatureRoute>} />
+                <Route path="governance" element={<FeatureRoute flag="governance"><Governance /></FeatureRoute>} />
+                <Route path="market" element={<FeatureRoute flag="decentralizedInfra"><StorageMarket /></FeatureRoute>} />
+                <Route path="supernode" element={<FeatureRoute flag="decentralizedInfra"><Supernode /></FeatureRoute>} />
+                <Route path="explorer" element={<FeatureRoute flag="advancedEconomy"><Explorer /></FeatureRoute>} />
+                <Route path="casino" element={<FeatureRoute flag="advancedEconomy"><Casino /></FeatureRoute>} />
+                <Route path="swap" element={<FeatureRoute flag="advancedEconomy"><Swap /></FeatureRoute>} />
+                <Route path="staking" element={<FeatureRoute flag="advancedEconomy"><Staking /></FeatureRoute>} />
+                <Route path="dex" element={<FeatureRoute flag="advancedEconomy"><DEX /></FeatureRoute>} />
+                <Route path="vault" element={<FeatureRoute flag="advancedEconomy"><Vault /></FeatureRoute>} />
+                <Route path="multisig" element={<FeatureRoute flag="advancedEconomy"><MultiSig /></FeatureRoute>} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </Router>
+      </NetworkProvider>
+    </FeatureProvider>
   );
 }
 

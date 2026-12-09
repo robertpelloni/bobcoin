@@ -1,7 +1,39 @@
+import { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
+import { useFeatures } from '../FeatureContext.jsx';
+import { ParityToggle } from './FeatureSwitch.jsx';
 import './Navigation.css';
 
+// Nav items are tagged with a feature flag (see ../features.js) so the "parity default /
+// superiority on a switch" model drives what is shown. Items are ordered so the
+// category-archetype (parity) destinations lead, and bobmania's advanced/unique modules
+// follow (hidden until Superiority Mode is enabled). Ordering is the reference layout the
+// mobile and whitelabel surfaces mirror.
+const NAV_ITEMS = [
+    // Parity tier — the rhythm-dance category core (default visible)
+    { to: '/',          icon: '🎮', label: 'HOME',        flag: 'home' },
+    { to: '/songs',     icon: '🎵', label: 'SONGS',       flag: 'songSelect' },
+    { to: '/trophies',  icon: '🏆', label: 'PROGRESS',    flag: 'progression' },
+    { to: '/system',    icon: '🖥️', label: 'SYSTEM',      flag: 'systemStatus' },
+    { to: '/mobile',    icon: '📱', label: 'MOBILE',      flag: 'mobile' },
+    { to: '/manual',    icon: '📖', label: 'MANUAL',      flag: 'manual' },
+
+    // Superior tier — bobmania-unique / beyond the category (hidden in Parity Mode)
+    { to: '/wallet',     icon: '🔒', label: 'WALLET',     flag: 'advancedEconomy' },
+    { to: '/vault',      icon: '📦', label: 'VAULT',      flag: 'advancedEconomy' },
+    { to: '/dex',        icon: '📈', label: 'DEX',        flag: 'advancedEconomy' },
+    { to: '/swap',       icon: '💱', label: 'SWAP',       flag: 'advancedEconomy' },
+    { to: '/staking',    icon: '🥩', label: 'STAKING',    flag: 'advancedEconomy' },
+    { to: '/casino',     icon: '🎰', label: 'CASINO',     flag: 'advancedEconomy' },
+    { to: '/multisig',   icon: '🤝', label: 'MULTISIG',   flag: 'advancedEconomy' },
+    { to: '/explorer',   icon: '🔍', label: 'EXPLORER',   flag: 'advancedEconomy' },
+    { to: '/supernode',  icon: '💾', label: 'SUPERNODE',  flag: 'decentralizedInfra' },
+    { to: '/market',     icon: '📦', label: 'MARKET',     flag: 'decentralizedInfra' },
+    { to: '/governance', icon: '⚖️', label: 'GOVERNANCE', flag: 'governance' },
+];
+
 export function Navigation() {
+    const { isFeatureActive } = useFeatures();
     const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
     const [deferredPrompt, setDeferredPrompt] = useState(null);
 
@@ -22,7 +54,9 @@ export function Navigation() {
     }, []);
 
     const handleInstall = async () => {
-        if (!deferredPrompt) return;
+        if (!deferredPrompt) {
+            return;
+        }
         deferredPrompt.prompt();
         const { outcome } = await deferredPrompt.userChoice;
         if (outcome === 'accepted') {
@@ -31,14 +65,25 @@ export function Navigation() {
         }
     };
 
+    // Keep only the currently-active features (parity visible, superior gated).
+    const visibleItems = NAV_ITEMS.filter((item) => isFeatureActive(item.flag));
+
     if (isMobile) {
+        // Mobile: a compact icon bar — the same destinations, parity-first.
+        const mobileItems = visibleItems.slice(0, 5);
         return (
             <nav className="mobile-nav">
-                <NavLink to="/" className="mobile-item"><span className="icon">🎮</span></NavLink>
-                <NavLink to="/wallet" className="mobile-item"><span className="icon">🔒</span></NavLink>
-                {deferredPrompt && <button onClick={handleInstall} className="mobile-item" style={{background: 'none', border: 'none', padding: 0}}><span className="icon">📲</span></button>}
-                <NavLink to="/dex" className="mobile-item"><span className="icon">📈</span></NavLink>
-                <NavLink to="/casino" className="mobile-item"><span className="icon">🎰</span></NavLink>
+                {mobileItems.map((item) => (
+                    <NavLink key={item.to} to={item.to} className="mobile-item">
+                        <span className="icon">{item.icon}</span>
+                    </NavLink>
+                ))}
+                {deferredPrompt && (
+                    <button type="button" onClick={handleInstall} className="mobile-item" style={{ background: 'none', border: 'none', padding: 0 }}>
+                        <span className="icon">📲</span>
+                    </button>
+                )}
+                <div className="mobile-item"><ParityToggle /></div>
             </nav>
         );
     }
@@ -48,61 +93,16 @@ export function Navigation() {
             <div className="nav-brand">BOBCOIN_NET</div>
             <div className="nav-links">
                 {deferredPrompt && (
-                    <button className="nav-item active" onClick={handleInstall} style={{color: '#f0f', borderColor: '#f0f', background: 'rgba(255, 0, 255, 0.1)'}}>
+                    <button type="button" className="nav-item active" onClick={handleInstall} style={{ color: '#f0f', borderColor: '#f0f', background: 'rgba(255, 0, 255, 0.1)' }}>
                         <span className="icon">📲</span> INSTALL APP
                     </button>
                 )}
-                <NavLink to="/" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">🎮</span> MINT
-                </NavLink>
-                <NavLink to="/supernode" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">💾</span> SUPERNODE
-                </NavLink>
-                <NavLink to="/wallet" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">🔒</span> WALLET
-                </NavLink>
-                <NavLink to="/governance" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">⚖️</span> GOVERNANCE
-                </NavLink>
-                <NavLink to="/manual" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">📖</span> MANUAL
-                </NavLink>
-                <NavLink to="/system" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">🖥️</span> SYSTEM
-                </NavLink>
-                <NavLink to="/explorer" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">🔍</span> EXPLORER
-                </NavLink>
-                <NavLink to="/trophies" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">🏆</span> TROPHIES
-                </NavLink>
-                <NavLink to="/casino" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">🎰</span> CASINO
-                </NavLink>
-                <NavLink to="/swap" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">💱</span> SWAP
-                </NavLink>
-                <NavLink to="/gallery" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">🖼️</span> GALLERY
-                </NavLink>
-                <NavLink to="/staking" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">🥩</span> STAKING
-                </NavLink>
-                <NavLink to="/dex" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">📈</span> DEX
-                </NavLink>
-                <NavLink to="/vault" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">📦</span> VAULT
-                </NavLink>
-                <NavLink to="/multisig" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">🤝</span> MULTISIG
-                </NavLink>
-                <NavLink to="/market" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">📦</span> MARKET
-                </NavLink>
-                <NavLink to="/mobile" className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
-                    <span className="icon">📱</span> MOBILE
-                </NavLink>
+                {visibleItems.map((item) => (
+                    <NavLink key={item.to} to={item.to} className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}>
+                        <span className="icon">{item.icon}</span> {item.label}
+                    </NavLink>
+                ))}
+                <ParityToggle />
             </div>
             <div className="nav-status">ONLINE</div>
         </nav>

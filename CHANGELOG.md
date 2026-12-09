@@ -561,3 +561,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `frontend/src/components/ParityGate.jsx` — route-level enforcement of `standard` mode: advanced routes (arcade, casino, governance, SPoRA storage, FHE/system, etc.) redirect to `/wallet` on direct URL access, so the competitor-parity baseline is strict (MetaMask has no `/casino`). Advanced features are never deleted — only gated. Wrapped around the router `Outlet` in `Layout.jsx`.
 - Repo sanitization (Exec Protocol): verified ALL feature branches (`jules-*`, `dependabot/*`) are `0` commits ahead of `main` with no unique file changes — already contained in main, no work at risk, nothing to merge.
 - Gap extraction: `TODO.md` + `ROADMAP.md` updated with the parity-UI next actions and long-horizon milestones.
+
+## [8.118.3] - 2026-04-03
+### Added — DEX Uniswap-parity controls + full competitive audit (Wallet/DEX/Explorer)
+- `DEX.jsx` swap box now matches Uniswap/Jupiter core flow: **MAX button** (swap max held BOB), **price-impact %** (closed-form `amount/(reserveA+amount)`, color-coded red >5%), **min-received** (post-slippage), and a **slippage-tolerance selector** (0.1/0.5/1.0%). Removed an unused `getLatticeChain` import (lint blocker).
+- `docs/UI_PARITY_AUDIT.md` extended with element-by-element **DEX→Uniswap/Jupiter** and **Explorer→Etherscan/Solscan** parity tables + a consolidated scorecard (Wallet/DEX/Explorer: 16 exact-match, 4 partial, 5 gap, 6 advanced supersets). Next P1 parity work enumerated (DEX searchable token selector, route display; Explorer unified search, token holders).

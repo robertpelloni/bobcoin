@@ -74,3 +74,53 @@ Because the presentation layer is centralized (`featureTiers.js` + `Presentation
 2. **Route-level gating:** hide advanced *routes* (not just nav) in `standard` mode for strict parity.
 3. **White-label theming:** verify layout/spacing/contrast holds across themed tenants.
 4. **Mobile/WebView parity:** mirror the `standard`/`advanced` split on the mobile nav.
+---
+
+## 6. DEX surface — anchor: Uniswap / Jupiter
+
+Our surface: `DEX.jsx` (SWAP / LIQUIDITY tabs, constant-product AMM) + `Swap.jsx` (HTLC atomic swaps).
+
+| # | Competitor element (Uniswap/Jupiter) | Intent | Function | Our equivalent | Tier | Status |
+|---|--------------------------------------|--------|----------|----------------|------|--------|
+| 1 | "You pay" / "You receive" token fields | Choose assets + amount | Select token, enter amount | `token-input` BOB / sSOL fields | standard | ✅ Match |
+| 2 | Token selector (dropdown/search) | Pick asset | Searchable token list | `token-label` (fixed BOB/sSOL) | standard | ️ Partial — needs searchable multi-token selector |
+| 3 | Swap-direction flip arrow | Reverse pair | Swap pay/receive | `swap-icon` ⬇️ | standard | ✅ Match |
+| 4 | Amount input + balance + MAX | Set size | Numeric + "MAX" affordance | amount input (no MAX) | standard | ⚠️ Partial — add MAX button |
+| 5 | Quote: rate, price impact, min-received | Understand cost | Live quote + impact | AMM quote | standard | ⚠️ Partial — surface price-impact explicitly |
+| 6 | Slippage tolerance setting | Control risk | % slippage config | (implicit) | standard |  Gap — add slippage control |
+| 7 | Route display (pool path) | Trust execution | Show swap path | (implicit) | standard | ❌ Gap — show route |
+| 8 | "Swap" / "Connect wallet" CTA | Execute | Primary action | `handleSwap` button | standard | ✅ Match |
+| 9 | Liquidity tab (add/remove, pool list) | Provide liquidity | LP positions | LIQUIDITY tab (ADD LIQUIDITY) | standard | ✅ Match |
+| 10 | Chart / price graph | Visualize price | Candlestick/line | — | standard | ❌ Gap (optional) |
+| 11 | HTLC atomic swaps (cross-chain) | Trustless swap | Lock/claim with hash-time-lock | `Swap.jsx` LOCK/CLAIM | **advanced** |  Superset (competitors lack on-chain HTLC) |
+| 12 | FHE limit orderbook | Private orders | Encrypted order matching | FHE orderbook | **advanced** | 🌟 Unique (privacy-preserving) |
+
+**DEX verdict:** 4/12 exact, 3 partial, 3 gap (slippage, route, chart), 2 advanced supersets. The partials/gaps are the parity work; HTLC + FHE orderbook stay hidden behind the switch.
+
+## 7. Explorer surface — anchor: Etherscan / Solscan
+
+Our surface: `Explorer.jsx` (chain stats, account list, block detail).
+
+| # | Competitor element (Etherscan/Solscan) | Intent | Function | Our equivalent | Tier | Status |
+|---|----------------------------------------|--------|----------|----------------|------|--------|
+| 1 | Global search (address/tx/block) | Find anything | Search by hash/address | `filter accounts by public key prefix` | standard | ️ Partial — unify to one search (addr/tx/block) |
+| 2 | Chain stats bar (block height, TPS, TVL) | See network health | Live metrics | ACCOUNTS / TOTAL BLOCKS / TVL stats | standard | ✅ Match |
+| 3 | Transaction / account list | Browse activity | Sortable table | LATTICE ACCOUNTS list | standard | ✅ Match |
+| 4 | Address detail (balance, history) | Inspect account | Per-account view | account row detail | standard | ✅ Match |
+| 5 | Block detail (hash, height, txs) | Inspect block | Per-block view | block HASH field | standard | ✅ Match |
+| 6 | Token holders list | See distribution | Holder balances | — | standard |  Gap (optional) |
+| 7 | Auto-refresh / live updates | Stay current | Polling toggle | auto-refresh toggle (5s) | standard | ✅ Match (superset) |
+| 8 | Chain-Integrity & divergence detection | Trust the chain | Majority-state check, partition alarm | `chain_integrity.go` + panel | **advanced** |  Unique |
+| 9 | 3D Consensus Matrix / mesh topology | Visualize consensus | 3D mesh view | SystemStatus 3D matrix | **advanced** | 🌟 Unique |
+
+**Explorer verdict:** 5/9 exact (1 superset), 1 partial (unified search), 1 gap (token holders), 2 advanced supersets. The divergence/3D-consensus features stay gated in `standard` mode.
+
+## 8. Consolidated parity scorecard
+| Surface | Anchor | Exact | Partial | Gap | Advanced supersets |
+|---------|--------|-------|---------|-----|--------------------|
+| Wallet | MetaMask/Phantom | 7 | 0 | 1 (fiat) | 2 |
+| DEX | Uniswap/Jupiter | 4 | 3 | 3 | 2 |
+| Explorer | Etherscan/Solscan | 5 | 1 | 1 | 2 |
+| **Totals** | | **16** | **4** | **5** | **6** |
+
+**Next parity work (P1):** DEX searchable token selector + MAX + price-impact + slippage + route; Explorer unified search + token holders. All are `standard`-tier (competitor-matching); the 6 advanced supersets remain hidden behind the Standard ⇄ Advanced switch.

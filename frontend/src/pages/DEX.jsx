@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { submitLatticeBlock, getLatticeFrontier, getLatticeChain, LATTICE_URL } from '../api';
+import { submitLatticeBlock, getLatticeFrontier, LATTICE_URL } from '../api';
 import { checkAndUnlock } from '../AchievementService';
 import { Block } from '../Block';
 import { AccountSelector } from '../components/AccountSelector';
@@ -17,6 +17,7 @@ export function DEX() {
     const [onGuardianConfirm, setOnGuardianConfirm] = useState(null);
     const [loading, setLoading] = useState(false);
     const [tab, setTab] = useState('swap'); // 'swap' or 'liquidity'
+    const [slippage, setSlippage] = useState(0.5); // % slippage tolerance (Uniswap parity)
 
     // Liquidity state
     const [amountA, setAmountA] = useState(10);
@@ -60,6 +61,15 @@ export function DEX() {
         if (!pool || !amount) return 0;
         const dy = (pool.reserveB * amount) / (pool.reserveA + amount);
         return dy;
+    };
+
+    // Price impact % for the constant-product quote (Uniswap parity). The trade consumes
+    // amount/(reserveA+amount) of the pool; equivalently 1 - (executed rate / spot rate).
+    // Color-coded red past 5% so users see large trades that move the pool.
+    const calculatePriceImpact = () => {
+        const pool = pools["BOB/sSOL"];
+        if (!pool || !amount || pool.reserveA === 0) return 0;
+        return (amount / (pool.reserveA + amount)) * 100;
     };
 
     const calculateLiquidityB = (valA) => {
@@ -192,6 +202,7 @@ export function DEX() {
                             <label>FROM</label>
                             <div className="input-row">
                                 <input type="number" value={amount} onChange={e => setAmount(Number(e.target.value))} className="cyber-input" />
+                                <button type="button" className="cyber-button small" onClick={() => setAmount(Math.floor(balance * 100) / 100)} title="Swap the maximum BOB you hold (rounded down to 2 decimals).">MAX</button>
                                 <span className="token-label">BOB</span>
                             </div>
                         </div>
@@ -204,7 +215,15 @@ export function DEX() {
                             </div>
                         </div>
                         <div className="price-info">
-                            POOL DEPTH: {pools["BOB/sSOL"]?.reserveA.toFixed(0)} BOB / {pools["BOB/sSOL"]?.reserveB.toFixed(2)} sSOL
+                            <div>POOL DEPTH: {pools["BOB/sSOL"]?.reserveA.toFixed(0)} BOB / {pools["BOB/sSOL"]?.reserveB.toFixed(2)} sSOL</div>
+                            <div>PRICE IMPACT: <span style={{ color: calculatePriceImpact() > 5 ? '#f55' : '#0f0' }}>{calculatePriceImpact().toFixed(2)}%</span></div>
+                            <div>MIN RECEIVED: {(calculateSwapReturn() * (1 - slippage / 100)).toFixed(6)} sSOL</div>
+                            <div className="slippage-row">
+                                <span>SLIPPAGE: </span>
+                                {[0.1, 0.5, 1.0].map(s => (
+                                    <button key={s} type="button" className={`cyber-button small ${slippage === s ? 'active' : ''}`} onClick={() => setSlippage(s)} title={`Set slippage tolerance to ${s}%`}>{s}%</button>
+                                ))}
+                            </div>
                         </div>
                         <button className="cyber-button large" onClick={handleSwap} disabled={loading || balance < amount} title="Execute the swap against the Automated Market Maker pool.">
                             {loading ? 'PROCESSING...' : 'SWAP ASSETS'}

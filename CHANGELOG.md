@@ -1,5 +1,17 @@
 # Changelog
 
+## [8.117.71] - 2026-04-03
+### Verified — complete test-suite sweep (Section 4 exhaustive testing)
+Every test suite green, full-stack:
+  - `test_e2e.cjs` — full Go-service parity (go-lattice + go-game-server + go-supertorrent) ✓
+  - `test_e2e_governance.cjs` — governance block-type parity (proposals, quadratic vote tallying, quorum, action execution) ✓
+  - `test_e2e_stress.cjs` — 10,000 quadratic-vote calculations under load + cold-boot recovery ✓
+  - `test_webrtc.js` — all 9 WebRTC signaling tests (offer/answer, matchmaking, disconnect, re-queue) ✓
+  - `test_fhe.js` — node-seal FHE blind-scoring (10500 = (5000×2)+500) ✓
+  - Go modules (`go-lattice`, `go-fhe`, `go-supertorrent`) + frontend build ✓
+No regressions across the FHE, Chain-Integrity, governance, WebRTC, and bundle work this arc.
+
+
 ## [8.117.70] - 2026-04-03
 ### Verified — full-stack E2E parity + FHE-arc resolution (architectural finding)
   - **Full-stack E2E parity verified green** — `test_e2e.cjs` spins up the Go services and runs the parity suite: go-lattice + go-game-server + go-supertorrent all `ok`. The node-seal FHE path also verified (`test_fhe.js` → 10500 = (5000×2)+500 ✓), complementing the go-fhe Go tests.

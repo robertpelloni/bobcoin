@@ -1,5 +1,10 @@
 # Changelog
 
+## [8.117.70] - 2026-04-03
+### Verified — full-stack E2E parity + FHE-arc resolution (architectural finding)
+  - **Full-stack E2E parity verified green** — `test_e2e.cjs` spins up the Go services and runs the parity suite: go-lattice + go-game-server + go-supertorrent all `ok`. The node-seal FHE path also verified (`test_fhe.js` → 10500 = (5000×2)+500 ✓), complementing the go-fhe Go tests.
+  - **Architectural finding (closes the FHE arc):** FHE blind-scoring runs on a *separate* `/fhe-oracle` endpoint (used by the `testFHE` demo + the go-fhe Lab) and is **NOT in the production mint path** (minting uses the AI Oracle + ZK proofs). Therefore node-seal is a **legitimate graceful fallback** for that privacy demo — not a migration debt. Removing it would reduce robustness for no benefit. The "retire node-seal" item is resolved as **not needed**; the native-Go FHE arc is **COMPLETE**.
+
 ## [8.117.69] - 2026-04-03
 ### Fixed — Frontend bundle-size warning resolved honestly
   - Removed a **dead `import * as THREE from 'three'`** in `CyberGrid3D.jsx` (THREE was never referenced — the 3D scene runs entirely through `@react-three/fiber` + `drei`).

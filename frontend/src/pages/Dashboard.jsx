@@ -382,7 +382,7 @@ export function Dashboard() {
                             <button className="cyber-button" onClick={handleMint} disabled={mintStatus === 'minting'} title="Mint tokens using a Zero-Knowledge Proof (SP1 RISC-V) of your rhythm game score.">
                                 {mintStatus === 'minting' ? 'PROVING & MINTING...' : 'MINT TOKENS (ZK PROOF)'}
                             </button>
-                            <button className="cyber-button" onClick={testFHE} disabled={fheStatus !== null} style={{borderColor: '#f0f', color: '#f0f'}} title="Test Fully Homomorphic Encryption (FHE) with Microsoft SEAL by computing blindly on the server.">
+                            <button className="cyber-button" onClick={testFHE} disabled={fheStatus !== null} style={{borderColor: '#f0f', color: '#f0f'}} title="Test Fully-Homomorphic-Encryption blind scoring. PRIMARY: native-Go FHE (lattigo BGV via Go→WASM + the go-fhe blind oracle on :4010) computes (score+10)×2 without the oracle ever seeing the score. If the Go path is unavailable it falls back to the legacy node-seal bridge ((score×2)+500). The result alert names exactly which engine ran.">
                                 {fheStatus ? `FHE: ${fheStatus.toUpperCase()}...` : 'TEST FHE COMPUTATION'}
                             </button>
                         </div>

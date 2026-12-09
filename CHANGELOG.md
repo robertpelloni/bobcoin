@@ -1,5 +1,11 @@
 # Changelog
 
+## [8.117.68] - 2026-04-03
+### Fixed — FHE tooltip accuracy + Chain-Integrity UI
+  - **Chain-Integrity UI (v8.117.67):** the "Chain Integrity & Node-Divergence" panel in SystemStatus (surfaces `/checkpoint` + `/integrity`; "Verify vs Network" renders `IN SYNC` / `DIVERGED (n)` with the majority verdict) — Section 5 backend→frontend wiring for IDEAS #12.
+  - **FHE tooltip accuracy:** the game's `testFHE` button tooltip said "Microsoft SEAL" even though the PRIMARY path is now native-Go FHE (lattigo BGV via Go→WASM + the go-fhe blind oracle). Corrected to name the Go-native primary + node-seal legacy fallback and note that the result alert identifies which engine ran (Section 5 accurate labels/tooltips).
+  - **IDEAS #13 scoping finding (v8.117.66):** recorded that `anacrolix/torrent` cannot natively seed to *browser* WebTorrent peers (WebRTC vs TCP/uTP); corrected the plan to two transport tracks + flagged the heavy-dependency caution.
+
 ## [8.117.66] - 2026-04-03
 ### Added — Chain-Integrity & Node-Divergence Detection (IDEAS #12)
 Turns the cumulative state hash from a passive digest into an active safety mechanism:

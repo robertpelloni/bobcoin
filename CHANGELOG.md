@@ -570,3 +570,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [8.118.4] - 2026-04-03
 ### Added — Explorer Top Holders rich-list (Etherscan Holders parity)
 `Explorer.jsx` gains a **TOP HOLDERS** panel: accounts ranked by balance (top 10) with each holder's % of total supply, clickable to inspect the account chain. Closes the Explorer "token holders" gap from `docs/UI_PARITY_AUDIT.md`, using frontier balances already fetched (no new backend calls).
+
+## [8.118.5] - 2026-04-03
+### Added — Explorer unified search (Etherscan parity)
+`Explorer.jsx` search is now a true unified search bar: it filters accounts live by address prefix, and on **Enter** resolves a **block/tx hash or height** to a BLOCK/TX DETAIL panel (hash, type, account, height, balance, staked, previous, time). In this block-lattice each block is a transaction, so block-hash and tx-hash lookup are the same. Closes the Explorer "unified search" gap from `docs/UI_PARITY_AUDIT.md` (uses existing `/blocks` + `/chain` endpoints — no backend change).

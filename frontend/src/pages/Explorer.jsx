@@ -9,6 +9,7 @@ export function Explorer() {
     const [searchQuery, setSearchQuery] = useState('');
     const [stats, setStats] = useState({ accounts: 0, totalBlocks: 0, totalValue: 0 });
     const [autoRefresh, setAutoRefresh] = useState(true);
+    const [selectedBlock, setSelectedBlock] = useState(null);
     const intervalRef = useRef(null);
 
     const fetchFrontier = async () => {
@@ -40,6 +41,33 @@ export function Explorer() {
         } catch (e) {
             console.error('Explorer: Failed to fetch chain', e);
             setAccountChain([]);
+        }
+    };
+
+    // Unified search (Etherscan parity): match an address in the frontier first, else look up a
+    // block/tx by hash (or height) across all blocks. In this lattice each block IS a transaction,
+    // so a "tx hash" and a "block hash" are the same thing. Sets the account chain or block detail.
+    const handleUnifiedSearch = async (raw) => {
+        const q = (raw ?? searchQuery).trim();
+        if (!q) return;
+        if (frontier[q]) {
+            setSelectedBlock(null);
+            fetchAccountChain(q);
+            return;
+        }
+        try {
+            const blocks = await fetch(`${LATTICE_URL}/blocks`).then((r) => r.json());
+            const list = Array.isArray(blocks) ? blocks : (blocks.blocks || blocks.chain || []);
+            const match = list.find((b) => b.hash === q || b.account === q || String(b.height) === q);
+            if (match) {
+                setSelectedBlock(match);
+                setSelectedAccount(null);
+            } else {
+                setSelectedBlock(null);
+                alert(`No account or block found for "${q}"`);
+            }
+        } catch (e) {
+            console.error('Explorer: unified search failed', e);
         }
     };
 
@@ -92,10 +120,11 @@ export function Explorer() {
                 <input
                     type="text"
                     className="cyber-input"
-                    placeholder="Search by public key..."
+                    placeholder="Search address, block/tx hash, or height..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    title="Filter accounts by public key prefix"
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleUnifiedSearch(); }}
+                    title="Search by public key (address), block/tx hash, or block height. Type to filter accounts, press Enter to look up a block/tx by hash."
                 />
                 <label className="auto-refresh-toggle" title="Toggle automatic 5-second refresh">
                     <input type="checkbox" checked={autoRefresh} onChange={() => setAutoRefresh(!autoRefresh)} />
@@ -121,6 +150,20 @@ export function Explorer() {
                     {topHolders.length === 0 && <div className="no-results">NO HOLDERS</div>}
                 </div>
             </div>
+
+            {selectedBlock && (
+                <div className="block-detail-panel" style={{ margin: '1rem 0', border: '1px solid #222', borderRadius: 4, padding: '1rem' }}>
+                    <h2>BLOCK / TX DETAIL</h2>
+                    <div><strong>HASH:</strong> <span className="account-key">{selectedBlock.hash}</span></div>
+                    <div><strong>TYPE:</strong> {selectedBlock.type}</div>
+                    <div><strong>ACCOUNT:</strong> <span className="account-key">{truncate(selectedBlock.account, 24)}</span></div>
+                    <div><strong>HEIGHT:</strong> {selectedBlock.height}</div>
+                    <div><strong>BALANCE:</strong> {(selectedBlock.balance || 0).toFixed(4)} BOB</div>
+                    <div><strong>STAKED:</strong> {(selectedBlock.staked_balance || 0).toFixed(4)} BOB</div>
+                    <div><strong>PREVIOUS:</strong> <span className="account-key">{truncate(selectedBlock.previous, 24)}</span></div>
+                    <div><strong>TIME:</strong> {formatTime(selectedBlock.timestamp)}</div>
+                </div>
+            )}
 
             {/* Account List */}
             <div className="explorer-grid">

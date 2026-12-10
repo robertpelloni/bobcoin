@@ -55,6 +55,15 @@ export function Explorer() {
         key.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
+    // Top-holders rich-list (Etherscan "Holders" parity): rank accounts by balance desc and
+    // show each one's share of total supply so token distribution is visible at a glance.
+    const totalSupply = Object.values(frontier).reduce((s, info) => s + (info.balance || 0), 0);
+    const topHolders = Object.entries(frontier)
+        .map(([key, info]) => ({ key, balance: info.balance || 0 }))
+        .sort((a, b) => b.balance - a.balance)
+        .slice(0, 10)
+        .map((h, i) => ({ ...h, rank: i + 1, pct: totalSupply > 0 ? (h.balance / totalSupply) * 100 : 0 }));
+
     const truncate = (str, len = 12) => str ? str.substring(0, len) + '...' : '???';
     const formatTime = (ts) => ts ? new Date(ts).toLocaleString() : 'N/A';
 
@@ -95,6 +104,22 @@ export function Explorer() {
                 <button className="cyber-button small" onClick={fetchFrontier} title="Manually refresh the frontier">
                     REFRESH
                 </button>
+            </div>
+
+            {/* Top Holders — Etherscan "Holders" parity: account balance distribution */}
+            <div className="holders-panel" style={{ margin: '1rem 0', border: '1px solid #222', borderRadius: 4 }}>
+                <h2 style={{ margin: '0.5rem 1rem' }}>TOP HOLDERS ({Object.keys(frontier).length})</h2>
+                <div className="holders-scroll" style={{ maxHeight: 180, overflowY: 'auto' }}>
+                    {topHolders.map((h) => (
+                        <div key={h.key} className="account-row" onClick={() => fetchAccountChain(h.key)} title={`Inspect holder account: ${h.key}`} style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', padding: '0.35rem 1rem', cursor: 'pointer' }}>
+                            <span>#{h.rank}</span>
+                            <span className="account-key">{truncate(h.key, 16)}</span>
+                            <span className="account-balance">{h.balance.toFixed(4)} BOB</span>
+                            <span>{h.pct.toFixed(2)}%</span>
+                        </div>
+                    ))}
+                    {topHolders.length === 0 && <div className="no-results">NO HOLDERS</div>}
+                </div>
             </div>
 
             {/* Account List */}

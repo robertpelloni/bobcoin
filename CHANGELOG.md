@@ -566,3 +566,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added — DEX Uniswap-parity controls + full competitive audit (Wallet/DEX/Explorer)
 - `DEX.jsx` swap box now matches Uniswap/Jupiter core flow: **MAX button** (swap max held BOB), **price-impact %** (closed-form `amount/(reserveA+amount)`, color-coded red >5%), **min-received** (post-slippage), and a **slippage-tolerance selector** (0.1/0.5/1.0%). Removed an unused `getLatticeChain` import (lint blocker).
 - `docs/UI_PARITY_AUDIT.md` extended with element-by-element **DEX→Uniswap/Jupiter** and **Explorer→Etherscan/Solscan** parity tables + a consolidated scorecard (Wallet/DEX/Explorer: 16 exact-match, 4 partial, 5 gap, 6 advanced supersets). Next P1 parity work enumerated (DEX searchable token selector, route display; Explorer unified search, token holders).
+
+## [8.118.4] - 2026-04-03
+### Added — Explorer Top Holders rich-list (Etherscan Holders parity)
+`Explorer.jsx` gains a **TOP HOLDERS** panel: accounts ranked by balance (top 10) with each holder's % of total supply, clickable to inspect the account chain. Closes the Explorer "token holders" gap from `docs/UI_PARITY_AUDIT.md`, using frontier balances already fetched (no new backend calls).
